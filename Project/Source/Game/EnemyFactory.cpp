@@ -4,6 +4,7 @@
 #include "Game/GameObjects/Character/Enemies/Walker/Walker.h"
 #include "Game/GameObjects/Character/Enemies/Mutant/Mutant.h"
 #include "Game/GameObjects/Character/Enemies/Drone/Drone.h"
+#include "Game/GameObjects/Character/Enemies/Crasher/Crasher.h"
 
 namespace
 {
@@ -12,6 +13,7 @@ namespace
 		{L"Walker",[](const SpawnContext::Info& info) { return std::make_shared<Walker>(info); }},
 		{L"Mutant",[](const SpawnContext::Info& info) { return std::make_shared<Mutant>(info); }},
 		{L"Drone",[](const SpawnContext::Info& info) { return std::make_shared<Drone>(info); }},
+		{L"Crasher",[](const SpawnContext::Info& info) { return std::make_shared<Crasher>(info); }},
 	};
 }
 
