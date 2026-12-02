@@ -24,7 +24,8 @@ scene = bpy.context.scene
 # =====================================================================
 # procedural materials (baked to one BaseColor texture later)
 # =====================================================================
-def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6):
+def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6, panels=0.0):
+    """panels: Voronoi scale for panel seams (0 = none). Larger = smaller plates."""
     m = bpy.data.materials.new(name)
     if m.node_tree is None:
         m.use_nodes = True
@@ -80,7 +81,40 @@ def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6):
     dirty = N.new("ShaderNodeMix"); dirty.data_type = 'RGBA'; dirty.blend_type = 'MULTIPLY'
     dirty.inputs["Factor"].default_value = 1.0
     L.new(worn.outputs[2], dirty.inputs[6]); L.new(gm.outputs[0], dirty.inputs[7])
-    L.new(dirty.outputs[2], bsdf.inputs["Base Color"])
+
+    # ---- surface relief for the normal map --------------------------------------------
+    # panel seams: Chebyshev Voronoi cell borders give rectangular-ish plates
+    height = N.new("ShaderNodeMath"); height.operation = 'ADD'
+    fine = N.new("ShaderNodeTexNoise"); fine.inputs["Scale"].default_value = 60; fine.inputs["Detail"].default_value = 6
+    L.new(tc.outputs["Object"], fine.inputs["Vector"])
+    fs = N.new("ShaderNodeMath"); fs.operation = 'MULTIPLY'; fs.inputs[1].default_value = 0.15
+    L.new(fine.outputs["Fac"], fs.inputs[0]); L.new(fs.outputs[0], height.inputs[0])
+    final_col = dirty
+    if panels:
+        vor = N.new("ShaderNodeTexVoronoi"); vor.feature = 'DISTANCE_TO_EDGE'; vor.distance = 'CHEBYCHEV'
+        vor.inputs["Scale"].default_value = panels; vor.inputs["Randomness"].default_value = 0.1   # low = near-rectangular plates
+        L.new(tc.outputs["Object"], vor.inputs["Vector"])
+        groove = N.new("ShaderNodeMapRange")       # 1 on the seam line, 0 on the plate
+        groove.inputs["From Min"].default_value = 0.0; groove.inputs["From Max"].default_value = 0.022
+        groove.inputs["To Min"].default_value = 1.0; groove.inputs["To Max"].default_value = 0.0
+        L.new(vor.outputs["Distance"], groove.inputs["Value"])
+        neg = N.new("ShaderNodeMath"); neg.operation = 'MULTIPLY'; neg.inputs[1].default_value = -1.0
+        L.new(groove.outputs["Result"], neg.inputs[0]); L.new(neg.outputs[0], height.inputs[1])
+        # dirt collects in the seams
+        seamcol = N.new("ShaderNodeMix"); seamcol.data_type = 'RGBA'; seamcol.blend_type = 'MULTIPLY'
+        sf = N.new("ShaderNodeMath"); sf.operation = 'MULTIPLY'; sf.inputs[1].default_value = 0.75
+        L.new(groove.outputs["Result"], sf.inputs[0]); L.new(sf.outputs[0], seamcol.inputs["Factor"])
+        L.new(dirty.outputs[2], seamcol.inputs[6]); seamcol.inputs[7].default_value = (0.12, 0.12, 0.12, 1)
+        final_col = seamcol
+    else:
+        height.inputs[1].default_value = 0.0
+    L.new(final_col.outputs[2], bsdf.inputs["Base Color"])
+    # rounded edges (bevel normal) + seams / fine roughness (bump)
+    bevn = N.new("ShaderNodeBevel"); bevn.inputs["Radius"].default_value = 0.012; bevn.samples = 8
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.6; bump.inputs["Distance"].default_value = 0.006
+    L.new(height.outputs[0], bump.inputs["Height"]); L.new(bevn.outputs["Normal"], bump.inputs["Normal"])
+    L.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
     bsdf.inputs["Metallic"].default_value = metal
     bsdf.inputs["Roughness"].default_value = rough
     m.diffuse_color = (*base, 1)
@@ -97,11 +131,14 @@ def glow_mat(name, col, strength):
     m.diffuse_color = (*col, 1)
     return m
 
-M_ARMOR  = metal_mat("Armor",  (0.80, 0.81, 0.82), (0.50, 0.52, 0.55), 0.25, 0.42, wear_amt=1.1)
-M_SILVER = metal_mat("Silver", (0.48, 0.50, 0.53), (0.78, 0.79, 0.81), 0.90, 0.30, wear_amt=0.7, grime=0.5)
-M_FRAME  = metal_mat("Frame",  (0.20, 0.03, 0.03), (0.40, 0.12, 0.09), 0.60, 0.40, wear_amt=0.8, grime=0.7)
-M_CABLE  = metal_mat("Cable",  (0.025, 0.025, 0.03), (0.08, 0.08, 0.09), 0.10, 0.60, wear_amt=0.3, grime=0.4)
-M_GLOW   = glow_mat("Glow", (1.0, 0.05, 0.03), 8.0)
+# dull, dirty off-white armour (not clean plastic), near-black red frame, dark gunmetal recesses
+M_ARMOR  = metal_mat("Armor",  (0.58, 0.59, 0.58), (0.30, 0.31, 0.32), 0.25, 0.50, wear_amt=1.5, grime=0.85, panels=3.0)
+M_SILVER = metal_mat("Silver", (0.34, 0.35, 0.37), (0.70, 0.70, 0.72), 0.95, 0.32, wear_amt=0.9, grime=0.7, panels=4.5)
+M_FRAME  = metal_mat("Frame",  (0.10, 0.018, 0.018), (0.26, 0.08, 0.06), 0.60, 0.45, wear_amt=0.9, grime=0.8)
+M_DARK   = metal_mat("Gunmetal", (0.055, 0.06, 0.065), (0.30, 0.30, 0.32), 0.85, 0.40, wear_amt=0.8, grime=0.7)
+M_CABLE  = metal_mat("Cable",  (0.02, 0.02, 0.022), (0.07, 0.07, 0.08), 0.10, 0.60, wear_amt=0.3, grime=0.4)
+M_WARN   = metal_mat("Warning", (0.60, 0.36, 0.05), (0.30, 0.28, 0.25), 0.20, 0.50, wear_amt=1.6, grime=0.8)
+M_GLOW   = glow_mat("Glow", (1.0, 0.05, 0.03), 10.0)
 
 # =====================================================================
 # part helpers - every part is tagged with the bone that moves it
@@ -122,6 +159,24 @@ def box(size, loc, m, bone, rot=(0, 0, 0), bevel=0.02):
     o = bpy.context.active_object
     o.scale = size; bpy.ops.object.transform_apply(scale=True)
     return finish(o, m, bone, min(bevel, min(size) * 0.45) if bevel else 0)
+
+def tbox(size, loc, m, bone, rot=(0, 0, 0), top=(1, 1), bot=(1, 1), shift=(0, 0), bevel=0.02):
+    """tapered / wedge box. top / bot scale the +z / -z face in x, y; shift slides the +z face (metres)"""
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.active_object
+    for v in o.data.vertices:
+        x, y, z = v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]
+        if z > 0:
+            x, y = x * top[0] + shift[0], y * top[1] + shift[1]
+        else:
+            x, y = x * bot[0], y * bot[1]
+        v.co = (x, y, z)
+    o.location = loc; o.rotation_euler = rot
+    return finish(o, m, bone, min(bevel, min(size) * 0.4) if bevel else 0)
+
+def bolt(loc, rot, bone, r=0.018):
+    """small hex bolt head; rot points its axis (cylinder Z) along the surface normal"""
+    return cyl(r, 0.022, loc, M_SILVER, bone, rot=rot, verts=6)
 
 def cyl(r, depth, loc, m, bone, rot=(0, 0, 0), verts=16, bevel=0.0):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
@@ -159,6 +214,24 @@ class Frame:
         return box(size, s.p(*local), m, bone, s.rot(extra), bevel)
     def cyl(s, r, depth, local, m, bone, extra=(0, 0, 0), verts=16, bevel=0.0):
         return cyl(r, depth, s.p(*local), m, bone, s.rot(extra), verts, bevel)
+    def tbox(s, size, local, m, bone, extra=(0, 0, 0), **kw):
+        return tbox(size, s.p(*local), m, bone, s.rot(extra), **kw)
+    def bolt(s, local, axis, bone, r=0.018):
+        ax = {"x": ALONG_X, "y": (R(90), 0, 0), "z": (0, 0, 0)}[axis]
+        return bolt(s.p(*local), s.rot(ax), bone, r)
+    def seam(s, size, local, bone, extra=(0, 0, 0)):
+        """thin dark strip standing 2-3 mm proud of a surface = panel line"""
+        return box(size, s.p(*local), M_DARK, bone, s.rot(extra), bevel=0)
+    def hazard(s, center, length, width, bone, n=5, axis="x"):
+        """warning band on a +z facing surface: dark backing with diagonal amber stripes"""
+        cx, cy, cz = center
+        s.box((length, width, 0.008) if axis == "x" else (width, length, 0.008), (cx, cy, cz), M_DARK, bone, bevel=0)
+        step = length / n
+        for i in range(n):
+            off = -length / 2 + step * (i + 0.5)
+            loc = (cx + off, cy, cz + 0.004) if axis == "x" else (cx, cy + off, cz + 0.004)
+            s.box((step * 0.42, width * 1.25, 0.008) if axis == "x" else (width * 1.25, step * 0.42, 0.008),
+                  loc, M_WARN, bone, extra=(0, 0, R(40)), bevel=0)
 
 def limb(p0, p1):
     """limb frame: origin p0, +z towards p1, +y = forward (-Y world) for downward limbs"""
@@ -188,127 +261,181 @@ def SIDE(s):
 # =====================================================================
 # TORSO
 # =====================================================================
-# --- hips
-box((0.66, 0.42, 0.26), (0, 0.05, 1.10), M_SILVER, "Hips", bevel=0.04)
-box((0.46, 0.07, 0.24), (0, -0.20, 1.08), M_ARMOR, "Hips", rot=(R(10), 0, 0), bevel=0.025)
-box((0.40, 0.03, 0.04), (0, -0.245, 1.08), M_FRAME, "Hips", rot=(R(10), 0, 0), bevel=0)
-for s in (-1, 1):
-    box((0.06, 0.30, 0.24), (0.36 * s, 0.04, 1.06), M_ARMOR, "Hips", bevel=0.02)
-    cyl(0.14, 0.16, (0.30 * s, 0.08, 1.02), M_FRAME, "Hips", rot=ALONG_X)
+WORLD = Frame((0, 0, 0), (0, 0, 0))
 
-# --- abdomen: exposed red-black frame, cables and pistons
-SF, SL = limb(SPINE0, CHEST0)
-SF.cyl(0.17, SL + 0.1, (0, 0, SL / 2), M_FRAME, "Spine", verts=12)
-for z in (0.10, 0.22, 0.34):
-    SF.cyl(0.20, 0.045, (0, 0, z), M_SILVER, "Spine", verts=16)
-for z in (0.08, 0.20, 0.32):
-    SF.box((0.32, 0.08, 0.11), (0, 0.17, z), M_ARMOR, "Spine", bevel=0.02)    # back plates (+y = back for an upward frame)
+# --- hips: dark core, wedge codpiece, side tassets hiding the hip joints
+tbox((0.62, 0.40, 0.26), (0, 0.05, 1.10), M_DARK, "Hips", bot=(0.8, 0.9), bevel=0.03)
+tbox((0.44, 0.10, 0.30), (0, -0.19, 1.06), M_ARMOR, "Hips", rot=(R(12), 0, 0), bot=(0.55, 1), bevel=0.03)
+box((0.30, 0.012, 0.012), (0, -0.247, 1.12), M_DARK, "Hips", rot=(R(12), 0, 0), bevel=0)
 for s in (-1, 1):
-    pipe([(0.10 * s, -0.08, 1.16), (0.17 * s, -0.19, 1.42), (0.12 * s, -0.24, 1.72)], 0.032, M_CABLE, "Spine")
-    pipe([(0.19 * s, 0.04, 1.18), (0.25 * s, -0.03, 1.45), (0.22 * s, -0.12, 1.72)], 0.026, M_CABLE, "Spine")
+    tbox((0.08, 0.34, 0.30), (0.37 * s, 0.03, 1.04), M_ARMOR, "Hips", rot=(0, R(8) * s, 0), bot=(1, 0.75), bevel=0.02)
+    cyl(0.12, 0.20, (0.30 * s, 0.08, 1.02), M_FRAME, "Hips", rot=ALONG_X)
+    bolt((0.415 * s, -0.06, 1.10), ALONG_X, "Hips"); bolt((0.415 * s, 0.10, 1.10), ALONG_X, "Hips")
+
+# --- abdomen: narrow waist of exposed red-black frame, cables and pistons
+SF, SL = limb(SPINE0, CHEST0)          # upward frame: +y = back, -y = front
+SF.cyl(0.14, SL + 0.1, (0, 0, SL / 2), M_FRAME, "Spine", verts=12)
+for z in (0.10, 0.22, 0.34):
+    SF.cyl(0.185, 0.04, (0, 0, z), M_DARK, "Spine", verts=12)
+for z in (0.08, 0.20, 0.32):
+    SF.tbox((0.30, 0.08, 0.11), (0, 0.17, z), M_ARMOR, "Spine", top=(1.1, 1), bevel=0.02)
+for z in (0.12, 0.27):
+    SF.tbox((0.24, 0.06, 0.12), (0, -0.18, z), M_ARMOR, "Spine", top=(1.15, 1), bevel=0.02)
+for s in (-1, 1):
+    pipe([(0.10 * s, -0.08, 1.16), (0.17 * s, -0.19, 1.42), (0.12 * s, -0.24, 1.72)], 0.030, M_CABLE, "Spine")
+    pipe([(0.19 * s, 0.04, 1.18), (0.25 * s, -0.03, 1.45), (0.22 * s, -0.12, 1.72)], 0.024, M_CABLE, "Spine")
+    pipe([(0.15 * s, 0.10, 1.18), (0.21 * s, 0.10, 1.45), (0.18 * s, 0.02, 1.72)], 0.016, M_FRAME, "Spine")
     a, b = Vector((0.21 * s, 0.15, 1.18)), Vector((0.23 * s, 0.10, 1.66))
     pf, pl = limb(a, b)
-    pf.cyl(0.035, pl, (0, 0, pl / 2), M_SILVER, "Spine", verts=10)
-    pf.cyl(0.05, pl * 0.45, (0, 0, pl * 0.25), M_FRAME, "Spine", verts=10)
+    pf.cyl(0.032, pl, (0, 0, pl / 2), M_SILVER, "Spine", verts=10)
+    pf.cyl(0.05, pl * 0.45, (0, 0, pl * 0.25), M_DARK, "Spine", verts=10)
 
-# --- chest: big barrel of layered armour, leaning forward 30 deg (-y local = front)
+# --- chest: wide at the shoulders, narrow at the waist, leaning forward 30 deg (-y local = front)
 CF = Frame((0, -0.20, 1.85), (R(30), 0, 0))
-CF.box((0.78, 0.66, 0.72), (0, 0, 0), M_ARMOR, "Chest", bevel=0.07)
-CF.box((0.66, 0.08, 0.34), (0, -0.36, 0.16), M_ARMOR, "Chest", bevel=0.03)
-CF.box((0.60, 0.08, 0.30), (0, -0.35, -0.18), M_ARMOR, "Chest", extra=(R(-8), 0, 0), bevel=0.03)
-CF.box((0.56, 0.03, 0.04), (0, -0.40, -0.01), M_FRAME, "Chest", bevel=0)
-CF.box((0.70, 0.56, 0.07), (0, 0.02, 0.38), M_ARMOR, "Chest", bevel=0.025)
-CF.box((0.40, 0.25, 0.12), (0, -0.26, 0.37), M_FRAME, "Chest", bevel=0.02)          # collar the head sits in
+C = "Chest"
+CF.tbox((0.80, 0.66, 0.74), (0, 0, 0), M_ARMOR, C, bot=(0.70, 0.85), bevel=0.06)
+for s in (-1, 1):   # two angled pectoral plates with a seam between them
+    CF.tbox((0.40, 0.10, 0.36), (0.205 * s, -0.36, 0.13), M_ARMOR, C, extra=(R(-4), 0, R(-10) * s),
+            bot=(0.8, 1), bevel=0.03)
+    CF.seam((0.28, 0.012, 0.012), (0.20 * s, -0.418, 0.03), C, extra=(R(-4), 0, R(-10) * s))
+    for dx in (-0.10, 0.0, 0.10):
+        CF.bolt((0.205 * s + dx, -0.415, 0.27), "y", C)
+    # side plates with vents
+    CF.tbox((0.07, 0.50, 0.56), (0.42 * s, 0, 0.02), M_SILVER, C, bot=(1, 0.8), bevel=0.02)
+    for z in (-0.12, -0.04, 0.04, 0.12):
+        CF.box((0.02, 0.30, 0.03), (0.46 * s, -0.02, z), M_DARK, C, bevel=0)
+CF.tbox((0.52, 0.09, 0.26), (0, -0.34, -0.21), M_ARMOR, C, extra=(R(-12), 0, 0), bot=(0.65, 1), bevel=0.025)
+CF.seam((0.02, 0.02, 0.38), (0, -0.418, 0.12), C)
+CF.tbox((0.72, 0.58, 0.08), (0, 0.03, 0.39), M_ARMOR, C, top=(0.9, 0.9), bevel=0.02)
+CF.box((0.42, 0.26, 0.14), (0, -0.28, 0.33), M_DARK, C, bevel=0.02)          # collar around the head
+CF.box((0.10, 0.02, 0.03), (0.28, -0.42, 0.26), M_GLOW, C, bevel=0)           # small status light
+# brow / hood that juts out over the sunken head
+tbox((0.50, 0.32, 0.10), (0, -0.60, 2.25), M_ARMOR, C, rot=(R(15), 0, 0), top=(0.8, 0.85), bot=(1, 1), bevel=0.025)
+tbox((0.44, 0.06, 0.08), (0, -0.77, 2.20), M_SILVER, C, rot=(R(15), 0, 0), bevel=0.015)
 for s in (-1, 1):
-    CF.box((0.07, 0.50, 0.56), (0.42 * s, 0, 0), M_SILVER, "Chest", bevel=0.02)
-    CF.box((0.03, 0.40, 0.04), (0.46 * s, 0, 0.12), M_FRAME, "Chest", bevel=0)
-    CF.box((0.03, 0.40, 0.04), (0.46 * s, 0, -0.12), M_FRAME, "Chest", bevel=0)
-# back: reactor with glowing slits behind a grille + cooling fins
-CF.box((0.52, 0.30, 0.56), (0, 0.46, 0.02), M_SILVER, "Chest", bevel=0.04)
+    pipe([CF.p(0.10 * s, -0.25, 0.30), (0.12 * s, -0.48, 2.10), (0.09 * s, -0.50, 1.98)], 0.022, M_CABLE, C)
+# back: reactor with glowing slits behind a grille, cooling fins, warning band
+CF.tbox((0.52, 0.30, 0.56), (0, 0.46, 0.02), M_SILVER, C, top=(0.85, 0.8), bevel=0.04)
 for z in (-0.14, 0.0, 0.14):
-    CF.box((0.34, 0.02, 0.045), (0, 0.615, z), M_GLOW, "Chest", bevel=0)
+    CF.box((0.34, 0.02, 0.045), (0, 0.615, z), M_GLOW, C, bevel=0)
 for x in (-0.18, -0.06, 0.06, 0.18):
-    CF.box((0.03, 0.04, 0.46), (x, 0.625, 0.0), M_SILVER, "Chest", bevel=0)
+    CF.box((0.03, 0.04, 0.46), (x, 0.625, 0.0), M_DARK, C, bevel=0)
 for x in (-0.20, -0.10, 0.0, 0.10, 0.20):
-    CF.box((0.04, 0.24, 0.14), (x, 0.42, 0.36), M_SILVER, "Chest", bevel=0.01)
-for s in (-1, 1):   # power cables from the reactor up into the shoulders
-    pipe([CF.p(0.20 * s, 0.40, 0.30), CF.p(0.42 * s, 0.25, 0.48), (0.62 * s, -0.08, 2.24)], 0.04, M_CABLE, "Chest")
-    pipe([CF.p(0.12 * s, 0.40, 0.32), CF.p(0.30 * s, 0.30, 0.52), (0.50 * s, -0.02, 2.28)], 0.03, M_CABLE, "Chest")
-
-# --- head: small sensor block sunk between the shoulders
-HF = Frame((0, -0.56, 2.10), (R(10), 0, 0))
-HF.box((0.30, 0.28, 0.22), (0, 0, 0), M_SILVER, "Head", bevel=0.04)
-HF.box((0.26, 0.04, 0.09), (0, -0.13, 0.01), M_FRAME, "Head", bevel=0.01)
-HF.box((0.22, 0.02, 0.045), (0, -0.152, 0.01), M_GLOW, "Head", bevel=0)
-HF.box((0.36, 0.16, 0.07), (0, -0.06, 0.13), M_ARMOR, "Head", extra=(R(-15), 0, 0), bevel=0.02)
-HF.box((0.20, 0.10, 0.07), (0, -0.10, -0.12), M_FRAME, "Head", bevel=0.015)
+    CF.tbox((0.035, 0.22, 0.14), (x, 0.40, 0.36), M_DARK, C, top=(1, 0.6), bevel=0.008)
+CF.hazard((0, 0.20, 0.435), 0.50, 0.08, C, n=7)
 for s in (-1, 1):
-    HF.box((0.05, 0.24, 0.18), (0.17 * s, -0.02, -0.02), M_ARMOR, "Head", bevel=0.015)
+    for z in (-0.2, 0.2):
+        CF.bolt((0.23 * s, 0.615, z), "y", C)
+    pipe([CF.p(0.20 * s, 0.40, 0.30), CF.p(0.42 * s, 0.25, 0.48), (0.62 * s, -0.08, 2.24)], 0.04, M_CABLE, C)
+    pipe([CF.p(0.12 * s, 0.40, 0.32), CF.p(0.30 * s, 0.30, 0.52), (0.50 * s, -0.02, 2.28)], 0.03, M_CABLE, C)
+
+# --- head: dark face sunk under the brow, V-shaped face plates, two hard red eyes
+HF = Frame((0, -0.58, 2.06), (R(10), 0, 0))
+H = "Head"
+HF.tbox((0.30, 0.26, 0.22), (0, 0, 0), M_DARK, H, bot=(0.85, 0.9), bevel=0.03)
+for s in (-1, 1):
+    HF.tbox((0.12, 0.06, 0.20), (0.095 * s, -0.13, -0.03), M_ARMOR, H, extra=(0, 0, R(25) * s), bot=(0.7, 1), bevel=0.012)
+    HF.box((0.055, 0.02, 0.035), (0.055 * s, -0.142, 0.055), M_GLOW, H, bevel=0)
+HF.box((0.20, 0.012, 0.022), (0, -0.136, 0.055), M_GLOW, H, bevel=0)
+for z in (-0.07, -0.10, -0.13):
+    HF.box((0.10, 0.02, 0.014), (0, -0.142, z), M_SILVER, H, bevel=0)
+HF.cyl(0.025, 0.10, (0.17, 0.02, 0.06), M_SILVER, H, extra=ALONG_X, verts=8)
 
 # =====================================================================
 # ARMS and LEGS
 # =====================================================================
 for s in (-1, 1):
     j = J(s); S = SIDE(s)
-    # --- shoulder joint + huge layered pauldron
-    cyl(0.20, 0.36, (0.60 * s, -0.22, 2.08), M_FRAME, S + "Shoulder", rot=ALONG_X)
-    box((0.30, 0.30, 0.25), (0.40 * s, -0.20, 2.02), M_FRAME, S + "Shoulder", bevel=0.03)
-    box((0.62, 0.78, 0.24), (0.72 * s, -0.22, 2.44), M_ARMOR, S + "Shoulder", rot=(0, R(18) * s, 0), bevel=0.07)
-    box((0.56, 0.72, 0.22), (0.96 * s, -0.22, 2.26), M_ARMOR, S + "Shoulder", rot=(0, R(48) * s, 0), bevel=0.06)
-    box((0.46, 0.64, 0.20), (1.12 * s, -0.22, 2.00), M_ARMOR, S + "Shoulder", rot=(0, R(75) * s, 0), bevel=0.05)
-    box((0.58, 0.05, 0.16), (0.80 * s, -0.62, 2.36), M_SILVER, S + "Shoulder", rot=(0, R(30) * s, 0), bevel=0.015)
-    box((0.50, 0.04, 0.035), (0.84 * s, -0.20, 2.58), M_FRAME, S + "Shoulder", rot=(0, R(18) * s, 0), bevel=0)
+    SH, AR, FA, HA = S + "Shoulder", S + "Arm", S + "ForeArm", S + "Hand"
+    UL_, LG, FT = S + "UpLeg", S + "Leg", S + "Foot"
 
-    # --- upper arm
-    UF, UL = limb(j["SHO1"], j["ELB"])
-    UF.cyl(0.13, UL, (0, 0, UL / 2), M_FRAME, S + "Arm", verts=12)
-    UF.box((0.34, 0.36, 0.44), (0, 0, 0.36), M_ARMOR, S + "Arm", bevel=0.05)
-    UF.box((0.26, 0.06, 0.34), (0, 0.20, 0.38), M_SILVER, S + "Arm", bevel=0.015)
-    UF.cyl(0.03, 0.50, (0.08 * s, -0.20, 0.40), M_SILVER, S + "Arm", verts=10)
-    UF.cyl(0.03, 0.50, (-0.08 * s, -0.20, 0.40), M_SILVER, S + "Arm", verts=10)
+    # --- shoulder: joint hidden under a faceted 3-layer pauldron
+    cyl(0.17, 0.32, (0.60 * s, -0.22, 2.08), M_FRAME, SH, rot=ALONG_X)
+    box((0.30, 0.30, 0.25), (0.40 * s, -0.20, 2.02), M_DARK, SH, bevel=0.03)
+    for y in (-0.08, -0.34):
+        pf, pl = limb((0.32 * s, y, 2.18), (0.72 * s, y, 2.02))
+        pf.cyl(0.03, pl, (0, 0, pl / 2), M_SILVER, SH, verts=8)
+        pf.cyl(0.045, pl * 0.4, (0, 0, pl * 0.2), M_DARK, SH, verts=8)
+    P1 = Frame((0.74 * s, -0.20, 2.42), (R(-6), R(16) * s, 0))
+    P1.tbox((0.70, 0.86, 0.26), (0, 0, 0), M_ARMOR, SH, top=(0.82, 0.8), bevel=0.05)
+    P1.seam((0.012, 0.62, 0.012), (0.10 * s, 0, 0.131), SH)
+    P1.seam((0.40, 0.012, 0.012), (0.0, 0.14, 0.131), SH)
+    for dy in (-0.28, -0.14, 0.0, 0.14, 0.28):
+        P1.bolt((-0.22 * s, dy, 0.13), "z", SH)
+    P2 = Frame((1.00 * s, -0.20, 2.22), (0, R(50) * s, 0))
+    P2.tbox((0.58, 0.80, 0.22), (0, 0, 0), M_ARMOR, SH, top=(0.88, 0.85), bevel=0.045)
+    P2.hazard((0.0, -0.22, 0.112), 0.30, 0.09, SH, n=5)
+    P3 = Frame((1.13 * s, -0.20, 1.98), (0, R(78) * s, 0))
+    P3.tbox((0.44, 0.70, 0.18), (0, 0, 0), M_SILVER, SH, top=(0.88, 0.85), bevel=0.04)
+    for dy in (-0.22, 0.0, 0.22):
+        P3.bolt((0.0, dy, 0.092), "z", SH)
+    tbox((0.62, 0.09, 0.20), (0.84 * s, -0.64, 2.30), M_SILVER, SH, rot=(R(-20), R(30) * s, 0), top=(0.8, 1), bevel=0.02)
 
-    # --- elbow + massive hammer forearm
-    cyl(0.15, 0.30, j["ELB"], M_FRAME, S + "ForeArm", rot=ALONG_X)
+    # --- upper arm: tapers towards the elbow
+    UF, UL = limb(j["SHO1"], j["ELB"])        # +z = towards elbow, +y = front
+    UF.cyl(0.11, UL, (0, 0, UL / 2), M_FRAME, AR, verts=12)
+    UF.tbox((0.36, 0.38, 0.46), (0, 0.02, 0.34), M_ARMOR, AR, top=(0.78, 0.8), bevel=0.05)
+    UF.tbox((0.06, 0.30, 0.36), (0.20 * s, 0, 0.32), M_SILVER, AR, top=(1, 0.75), bevel=0.015)
+    UF.seam((0.30, 0.012, 0.012), (0, 0.215, 0.30), AR)
+    for x in (0.09, -0.09):
+        UF.cyl(0.028, 0.50, (x * s, -0.20, 0.42), M_SILVER, AR, verts=8)
+        UF.cyl(0.042, 0.20, (x * s, -0.20, 0.25), M_DARK, AR, verts=8)
+
+    # --- elbow (mostly hidden by a guard plate) + hammer forearm that widens towards the fist
     FF, FL = limb(j["ELB"], j["WRI"])
-    FF.box((0.48, 0.50, 0.62), (0, 0.02, 0.44), M_ARMOR, S + "ForeArm", bevel=0.07)
-    FF.box((0.07, 0.44, 0.56), (0.27 * s, 0.02, 0.44), M_SILVER, S + "ForeArm", bevel=0.02)
-    for z in (0.26, 0.44, 0.62):
-        FF.box((0.38, 0.05, 0.07), (0, 0.28, z), M_SILVER, S + "ForeArm", bevel=0.01)
-    FF.cyl(0.035, 0.62, (-0.18 * s, -0.24, 0.44), M_CABLE, S + "ForeArm", verts=8)
-    FF.cyl(0.035, 0.62, (-0.06 * s, -0.26, 0.44), M_CABLE, S + "ForeArm", verts=8)
-    FF.cyl(0.20, 0.10, (0, 0, FL - 0.02), M_FRAME, S + "ForeArm", verts=16)
+    cyl(0.12, 0.28, j["ELB"], M_FRAME, FA, rot=ALONG_X)
+    FF.tbox((0.40, 0.16, 0.30), (0, -0.20, 0.04), M_ARMOR, FA, extra=(R(25), 0, 0), top=(1, 1), bot=(0.75, 0.6), bevel=0.03)
+    FF.tbox((0.42, 0.44, 0.62), (0, 0.02, 0.44), M_ARMOR, FA, top=(1.2, 1.15), bevel=0.06)
+    FF.tbox((0.08, 0.46, 0.56), (0.27 * s, 0.02, 0.46), M_SILVER, FA, top=(1, 1.18), bevel=0.02)
+    for z in (0.28, 0.46, 0.64):
+        FF.bolt((0.315 * s, 0.17, z), "x", FA); FF.bolt((0.315 * s, -0.13, z), "x", FA)
+    for i, z in enumerate((0.24, 0.42, 0.60)):   # overlapping knuckle-side plates
+        FF.tbox((0.40 + 0.04 * i, 0.06, 0.20), (0, 0.26 + 0.02 * i, z), M_SILVER, FA, extra=(R(-10), 0, 0),
+                top=(1, 1), bot=(0.9, 1), bevel=0.012)
+    FF.seam((0.012, 0.40, 0.012), (-0.215 * s, 0.02, 0.44), FA, extra=(R(90), 0, 0))
+    FF.cyl(0.032, 0.62, (-0.17 * s, -0.24, 0.44), M_CABLE, FA, verts=8)
+    FF.cyl(0.032, 0.62, (-0.06 * s, -0.26, 0.44), M_CABLE, FA, verts=8)
+    FF.cyl(0.19, 0.09, (0, 0, FL - 0.03), M_DARK, FA, verts=16)
+    pipe([UF.p(-0.12 * s, -0.12, 0.55), j["ELB"] + Vector((-0.16 * s, 0.10, -0.02)), FF.p(-0.16 * s, -0.20, 0.22)],
+         0.025, M_CABLE, FA)
 
-    # --- fist (rests near the ground like a gorilla's knuckles)
+    # --- fist: dark palm, one heavy sloped knuckle guard, three thick fingers
     hx = j["KNK"].x
-    box((0.46, 0.44, 0.36), (hx, -0.49, 0.33), M_SILVER, S + "Hand", bevel=0.04)
-    box((0.40, 0.30, 0.06), (hx, -0.46, 0.53), M_ARMOR, S + "Hand", bevel=0.015)
-    for dx in (-0.15, -0.05, 0.05, 0.15):
-        box((0.10, 0.12, 0.12), (hx + dx, -0.66, 0.24), M_ARMOR, S + "Hand", bevel=0.02)
-    box((0.10, 0.18, 0.12), (hx - 0.25 * s, -0.55, 0.32), M_ARMOR, S + "Hand", bevel=0.02)
+    tbox((0.42, 0.40, 0.32), (hx, -0.47, 0.34), M_DARK, HA, bot=(0.95, 0.9), bevel=0.03)
+    tbox((0.50, 0.20, 0.30), (hx, -0.62, 0.26), M_ARMOR, HA, rot=(R(-15), 0, 0), top=(0.92, 0.55), bevel=0.03)
+    for dx in (-0.15, 0.0, 0.15):
+        tbox((0.13, 0.18, 0.12), (hx + dx, -0.60, 0.11), M_SILVER, HA, top=(1, 0.8), bevel=0.02)
+        bolt((hx + dx, -0.725, 0.30), (R(90) - R(15), 0, 0), HA)
+    tbox((0.44, 0.32, 0.08), (hx, -0.44, 0.53), M_ARMOR, HA, top=(0.8, 0.8), bevel=0.02)
+    tbox((0.12, 0.20, 0.14), (hx - 0.25 * s, -0.55, 0.30), M_ARMOR, HA, top=(0.8, 0.8), bevel=0.02)
 
-    # --- thigh (short and thick)
+    # --- thigh: short, thick, tapering to the knee
     TF, TL = limb(j["HIP"], j["KNEE"])
-    TF.cyl(0.10, TL, (0, 0, TL / 2), M_FRAME, S + "UpLeg", verts=12)
-    TF.box((0.32, 0.34, 0.34), (0, 0, 0.22), M_ARMOR, S + "UpLeg", bevel=0.04)
-    TF.box((0.05, 0.26, 0.28), (0.18 * s, 0, 0.20), M_SILVER, S + "UpLeg", bevel=0.015)
+    TF.cyl(0.10, TL, (0, 0, TL / 2), M_FRAME, UL_, verts=12)
+    TF.tbox((0.34, 0.36, 0.38), (0, 0, 0.22), M_ARMOR, UL_, top=(0.85, 0.85), bevel=0.04)
+    TF.tbox((0.05, 0.28, 0.30), (0.19 * s, 0, 0.20), M_SILVER, UL_, top=(1, 0.8), bevel=0.015)
+    TF.seam((0.26, 0.012, 0.012), (0, 0.185, 0.16), UL_)
+    TF.bolt((0.215 * s, 0.08, 0.12), "x", UL_); TF.bolt((0.215 * s, -0.08, 0.12), "x", UL_)
 
-    # --- knee + shin
-    cyl(0.13, 0.26, j["KNEE"], M_FRAME, S + "Leg", rot=ALONG_X)
+    # --- knee (big cap hides the joint) + shin widening to the ankle
     KF, KL = limb(j["KNEE"], j["ANK"])
-    KF.box((0.26, 0.10, 0.22), (0, 0.16, 0.0), M_ARMOR, S + "Leg", extra=(R(-15), 0, 0), bevel=0.03)
-    KF.cyl(0.09, KL, (0, 0, KL / 2), M_FRAME, S + "Leg", verts=12)
-    KF.box((0.32, 0.30, 0.30), (0, 0.03, 0.24), M_ARMOR, S + "Leg", bevel=0.04)
-    KF.cyl(0.035, 0.36, (0, -0.19, 0.20), M_SILVER, S + "Leg", verts=10)
-    KF.cyl(0.05, 0.14, (0, -0.19, 0.08), M_FRAME, S + "Leg", verts=10)
+    cyl(0.10, 0.24, j["KNEE"], M_FRAME, LG, rot=ALONG_X)
+    KF.tbox((0.30, 0.14, 0.28), (0, 0.17, 0.0), M_ARMOR, LG, extra=(R(-15), 0, 0), top=(0.8, 0.8), bot=(0.7, 0.8), bevel=0.03)
+    KF.cyl(0.09, KL, (0, 0, KL / 2), M_FRAME, LG, verts=12)
+    KF.tbox((0.32, 0.30, 0.32), (0, 0.03, 0.24), M_ARMOR, LG, top=(1.12, 1.1), bevel=0.04)
+    KF.tbox((0.22, 0.06, 0.26), (0, 0.20, 0.25), M_SILVER, LG, top=(1.15, 1), bevel=0.015)
+    KF.cyl(0.032, 0.36, (0, -0.19, 0.20), M_SILVER, LG, verts=8)
+    KF.cyl(0.05, 0.14, (0, -0.19, 0.08), M_DARK, LG, verts=8)
 
-    # --- foot: wide flat block, three toes
+    # --- foot: dark sole, sloped armour top, one wedge toe cap
     fx = j["ANK"].x
-    cyl(0.10, 0.24, j["ANK"], M_FRAME, S + "Foot", rot=ALONG_X)
-    box((0.42, 0.56, 0.12), (fx, -0.06, 0.07), M_SILVER, S + "Foot", bevel=0.03)
-    box((0.30, 0.30, 0.06), (fx, -0.12, 0.15), M_ARMOR, S + "Foot", bevel=0.015)
-    box((0.28, 0.14, 0.14), (fx, 0.24, 0.09), M_ARMOR, S + "Foot", bevel=0.02)
-    for dx in (-0.14, 0.0, 0.14):
-        box((0.12, 0.16, 0.10), (fx + dx, -0.40, 0.055), M_ARMOR, S + "Foot", bevel=0.02)
+    cyl(0.09, 0.24, j["ANK"], M_FRAME, FT, rot=ALONG_X)
+    tbox((0.44, 0.58, 0.10), (fx, -0.08, 0.06), M_DARK, FT, bevel=0.02)
+    tbox((0.40, 0.48, 0.10), (fx, -0.10, 0.16), M_ARMOR, FT, top=(0.75, 0.7), bevel=0.02)
+    tbox((0.46, 0.20, 0.14), (fx, -0.42, 0.08), M_SILVER, FT, top=(0.85, 0.45), shift=(0, 0.03), bevel=0.02)
+    tbox((0.28, 0.14, 0.14), (fx, 0.24, 0.09), M_ARMOR, FT, top=(0.8, 0.7), bevel=0.02)
+    for dx in (-0.12, 0.12):
+        bolt((fx + dx, -0.12, 0.215), (0, 0, 0), FT)
 
 # =====================================================================
 # armature
@@ -382,7 +509,7 @@ bpy.ops.uv.smart_project(angle_limit=R(60), island_margin=0.003, scale_to_bounds
 bpy.ops.object.mode_set(mode='OBJECT')
 
 img = bpy.data.images.new(NAME + "_BaseColor", TEX_RES, TEX_RES, alpha=False)
-SRC_MATS = [M_ARMOR, M_SILVER, M_FRAME, M_CABLE, M_GLOW]
+SRC_MATS = [M_ARMOR, M_SILVER, M_FRAME, M_DARK, M_CABLE, M_WARN, M_GLOW]
 for m in SRC_MATS:
     n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img
     m.node_tree.nodes.active = n
@@ -394,13 +521,29 @@ img.filepath_raw = os.path.join(OUT, NAME + "_BaseColor.png"); img.file_format =
 img.save()
 print("BAKED")
 
-# two materials only: the baked texture, and the red glow
+# tangent-space normal map: rounded edges + panel seams + fine surface roughness
+img_n = bpy.data.images.new(NAME + "_Normal", TEX_RES, TEX_RES, alpha=False, is_data=True)
+img_n.colorspace_settings.name = 'Non-Color'
+for m in SRC_MATS:
+    n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img_n
+    m.node_tree.nodes.active = n
+scene.render.bake.normal_space = 'TANGENT'
+bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', margin=6, use_clear=True)
+img_n.filepath_raw = os.path.join(OUT, NAME + "_Normal.png"); img_n.file_format = 'PNG'
+img_n.save()
+print("BAKED NORMAL")
+
+# two materials only: the baked textures, and the red glow
 baked = bpy.data.materials.new(NAME + "_Metal")
 if baked.node_tree is None:
     baked.use_nodes = True
 bn_ = baked.node_tree.nodes; b = bn_.get("Principled BSDF")
 t = bn_.new("ShaderNodeTexImage"); t.image = img
 baked.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+tn = bn_.new("ShaderNodeTexImage"); tn.image = img_n
+nm = bn_.new("ShaderNodeNormalMap"); nm.space = 'TANGENT'
+baked.node_tree.links.new(tn.outputs["Color"], nm.inputs["Color"])
+baked.node_tree.links.new(nm.outputs["Normal"], b.inputs["Normal"])
 b.inputs["Metallic"].default_value = 0.6
 b.inputs["Roughness"].default_value = 0.38
 for n in [n for n in M_GLOW.node_tree.nodes if n.type == 'TEX_IMAGE']:
@@ -606,12 +749,12 @@ wtc = wn.new("ShaderNodeTexCoord"); wsep = wn.new("ShaderNodeSeparateXYZ")
 wl.new(wtc.outputs["Generated"], wsep.inputs[0])
 ramp = wn.new("ShaderNodeValToRGB")
 ramp.color_ramp.elements[0].position = 0.35; ramp.color_ramp.elements[0].color = (0.01, 0.015, 0.02, 1)
-ramp.color_ramp.elements[1].position = 0.8; ramp.color_ramp.elements[1].color = (0.35, 0.45, 0.55, 1)
+ramp.color_ramp.elements[1].position = 0.8; ramp.color_ramp.elements[1].color = (0.10, 0.12, 0.15, 1)
 wmr = wn.new("ShaderNodeMapRange"); wmr.inputs["From Min"].default_value = -1
 wl.new(wsep.outputs["Z"], wmr.inputs["Value"]); wl.new(wmr.outputs["Result"], ramp.inputs["Fac"])
 wl.new(ramp.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 0.8
-for name, loc, e, c in (("Key", (4, -5, 6), 3000, (1, 0.95, 0.9)), ("Rim", (-3, 5, 3), 2000, (0.6, 0.8, 1)),
-                        ("Fill", (-5, -3, 1), 600, (1, 1, 1)), ("Top", (0, 0, 6), 800, (1, 1, 1))):
+for name, loc, e, c in (("Key", (4, -5, 6), 1300, (1, 0.95, 0.9)), ("Rim", (-3, 5, 3), 2200, (0.6, 0.8, 1)),
+                        ("Fill", (-5, -3, 1), 180, (1, 1, 1)), ("Top", (0, 0, 6), 300, (1, 1, 1))):
     l = bpy.data.lights.new(name, "AREA"); l.energy = e; l.size = 3; l.color = c
     lo = bpy.data.objects.new(name, l); scene.collection.objects.link(lo)
     lo.location = loc
@@ -635,7 +778,7 @@ mb.inputs["Alpha"].default_value = 0.35
 marker.data.materials.append(mm)
 
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam)
-cam.data.lens = 45
+cam.data.lens = 32
 scene.camera = cam
 for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
     try:
@@ -654,8 +797,8 @@ def aim(pos, target=(0, 0, 1.3)):
 scene.render.resolution_x, scene.render.resolution_y = 1000, 1000
 arm.animation_data.action = bpy.data.actions["Idle"]
 scene.frame_set(0)
-for suffix, pos in (("", (-3.6, -6.4, 2.4)), ("_rear", (3.6, 6.4, 2.4))):
-    aim(pos)
+for suffix, pos in (("", (-2.0, -3.6, 0.9)), ("_rear", (2.0, 3.6, 0.9))):   # low angle, like the player looks up at it
+    aim(pos, (0, 0, 1.45))
     scene.render.filepath = os.path.join(OUT, NAME + "_preview" + suffix + ".png")
     scene.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True)
