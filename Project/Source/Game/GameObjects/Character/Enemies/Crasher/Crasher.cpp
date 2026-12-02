@@ -17,8 +17,8 @@
 namespace
 {
 	// 仮の値。モデルができたら大きさを合わせる
-	constexpr float kColliderRadius = 30.0f;
-	constexpr float kColliderHeight = 150.0f;
+	constexpr float kColliderRadius = 100.0f;
+	constexpr float kColliderHeight = 300.0f;
 
 	const Vector3 kHackLocalPos = { 0.0f,80.0f,0.0f };
 	// TODO : Crasher用のボードを作ったら差し替える(今は仮でWalkerのボードを使っている)

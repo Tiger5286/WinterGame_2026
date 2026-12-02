@@ -12,6 +12,7 @@ public:
     enum class ID
     {
         Idle,
+        Move,
         Death,
 
         Num

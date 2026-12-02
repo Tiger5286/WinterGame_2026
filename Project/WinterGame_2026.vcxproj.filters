@@ -318,6 +318,9 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateIdle.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -660,6 +663,9 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateIdle.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.h">
