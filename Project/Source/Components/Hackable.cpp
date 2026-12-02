@@ -8,11 +8,10 @@
 #include <string>
 #include "System/Time.h"
 #include <map>
+#include <cmath>
 
 namespace
 {
-	// 描画するときの1マスのサイズ
-	constexpr int kNodeSize = 70;
 	// 最大ハッキング時間
 	constexpr int kMaxHackingFrame = 60 * 20;
 	
@@ -22,6 +21,10 @@ namespace
 	constexpr int kMaxDamage = 100;
 	// 最低ダメージ
 	constexpr int kMinDamage = 20;
+
+	// ボードの左上座標と全体サイズ
+	const Vector2Int kLeftTopPos = { 800, 200 };
+	const Vector2Int kBoardSizePixel = { 350, 350 };
 }
 
 Hackable::Hackable()
@@ -204,16 +207,17 @@ std::optional<Hackable::HackedData> Hackable::UpdateHacking()
 void Hackable::Draw()
 {
 	// マスの描画
-	const Vector2Int leftTop = { 800,200 };
+	int nodeSize = kBoardSizePixel.y / m_board.size();
+	nodeSize = (std::min)(nodeSize, static_cast<int>(kBoardSizePixel.x / m_board[0].size()));
 	for (int y = 0; y < m_board.size(); y++)
 	{
 		for (int x = 0; x < m_board[y].size(); x++)
 		{
 			int x1, y1, x2, y2;
-			x1 = leftTop.x + x * kNodeSize;
-			y1 = leftTop.y + y * kNodeSize;
-			x2 = x1 + kNodeSize;
-			y2 = y1 + kNodeSize;
+			x1 = kLeftTopPos.x + x * nodeSize;
+			y1 = kLeftTopPos.y + y * nodeSize;
+			x2 = x1 + nodeSize;
+			y2 = y1 + nodeSize;
 
 			unsigned int color = 0x888888;
 			if (m_board[y][x].type == NodeType::Open)
@@ -259,13 +263,13 @@ void Hackable::Draw()
 	}
 	// ハッキング残り時間の描画
 	// ゲージの高さは盤面の高さに合わせる
-	const int boardHeight = kNodeSize * m_boardData.size.y;
+	const int boardHeight = nodeSize * m_boardData.size.y;
 	float rate = m_hackFrame / kMaxHackingFrame;
 	int x1, y1, x2, y2;
-	x1 = leftTop.x - 50;
-	y1 = leftTop.y + boardHeight - 2 - boardHeight * rate;
-	x2 = leftTop.x - 2;
-	y2 = leftTop.y + boardHeight - 2;
+	x1 = kLeftTopPos.x - 50;
+	y1 = kLeftTopPos.y + boardHeight - 2 - boardHeight * rate;
+	x2 = kLeftTopPos.x - 2;
+	y2 = kLeftTopPos.y + boardHeight - 2;
 	DrawBox(x1, y1, x2, y2, 0x0088ff, true);
 }
 
