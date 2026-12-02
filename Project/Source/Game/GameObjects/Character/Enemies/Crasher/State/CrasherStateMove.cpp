@@ -6,6 +6,7 @@
 #include "Utility/MyLib.h"
 #include <algorithm>
 #include "Components/Physics.h"
+#include "Components/Animator/SimpleAnimator.h"
 
 namespace
 {
@@ -25,6 +26,7 @@ CrasherStateMove::~CrasherStateMove()
 
 void CrasherStateMove::Enter()
 {
+	m_owner.GetComponent<SimpleAnimator>()->Play(L"Crasher|Walk");
 }
 
 void CrasherStateMove::Update()

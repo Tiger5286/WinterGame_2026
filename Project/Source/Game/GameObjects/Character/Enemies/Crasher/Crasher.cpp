@@ -5,6 +5,7 @@
 #include "Components/Hackable.h"
 #include "Components/State/StateMachine.h"
 #include "Components/Transform.h"
+#include "Components/Animator/SimpleAnimator.h"
 #include "System/ServiceLocator.h"
 #include "System/UIManager.h"
 #include "Game/CollisionManager.h"
@@ -36,6 +37,7 @@ Crasher::Crasher(const SpawnContext::Info& info) :
 	AddComponent<Hitbox>();
 	AddComponent<Hackable>();
 	AddComponent<StateMachine<Crasher>>(*this);
+	AddComponent<SimpleAnimator>();
 	m_tag = Tag::Enemy;
 }
 
@@ -50,7 +52,7 @@ void Crasher::Init()
 	GetComponent<Physics>()->Init(GetComponent<Transform>(), GetComponent<CapsuleCollider>());
 
 	m_pModel = ResourceManager::GetInstance().DuplicateModel(L"Crasher");
-	// アニメーションを使うならAnimatorをコンストラクタで追加して、ここで初期化する
+	GetComponent<SimpleAnimator>()->Init(m_pModel.get());
 
 	auto stateMachine = GetComponent<StateMachine<Crasher>>();
 	stateMachine->ChangeState(std::make_unique<CrasherStateMove>(*this));
@@ -96,6 +98,7 @@ void Crasher::Update()
 	m_pHPUI->SetInfo(info);
 
 	GetComponent<Hitbox>()->Update();
+	GetComponent<SimpleAnimator>()->Update(ts);
 }
 
 void Crasher::Draw()
