@@ -6,6 +6,7 @@ font,MainFont30,源ノ角ゴシック JP Medium,30
 graph,Menu,data/graphs/MenuUI.png,
 graph,MenuSelect,data/graphs/MenuUI_Select.png,
 graph,LaserTex,data/graphs/laser_beam.png,
+graph,BoardSelectUI,data/graphs/BoardSelectUI.png,
 effect,Explosion,data/effects/explosion.efkefc,50
 effect,HackEffect,data/effects/HackEffect.efkefc,50
 effect,ShotEffect,data/effects/ShotEffect.efkefc,10

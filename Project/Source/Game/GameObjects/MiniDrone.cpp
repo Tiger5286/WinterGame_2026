@@ -94,7 +94,9 @@ void MiniDrone::Draw()
 	if (!target) return;
 
 	Vector3 targetPos = target->GetComponent<Transform>()->pos;
-	Vector3 hackLocalPos = target->GetComponent<Hackable>()->GetHackLocalPos();
+	auto hackable = target->GetComponent<Hackable>();
+	if (!hackable) return;
+	Vector3 hackLocalPos = hackable->GetHackLocalPos();
 	targetPos += hackLocalPos;
 	const int handle = ResourceManager::GetInstance().GetGraph(L"LaserTex")->GetHandle();
 	auto color = GetColorU8(0, 255, 255, 255);

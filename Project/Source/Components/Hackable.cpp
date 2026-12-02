@@ -9,6 +9,8 @@
 #include "System/Time.h"
 #include <map>
 #include <cmath>
+#include "Resource/ResourceManager.h"
+#include "Resource/Graph.h"
 
 namespace
 {
@@ -254,18 +256,27 @@ void Hackable::Draw()
 			{
 				color = 0x00ff00;
 			}
-			DrawBox(x1, y1, x2 - 2, y2 - 2, color, true);
+			DrawBox(x1, y1, x2 - 5, y2 - 5, color, true);
 			if (m_board[y][x].type == NodeType::Special)
 			{
 				DrawString(x1 + 1, y1 + 1, SpecialNodes::kInfos.at(m_board[y][x].special).name.c_str(), 0x000000);
 			}
 		}
 	}
+	// 選択中の枠の描画
+	//m_pos.back();
+	int x1, y1, x2, y2;
+	x1 = kLeftTopPos.x + m_pos.back().x * nodeSize - 10;
+	y1 = kLeftTopPos.y + m_pos.back().y * nodeSize - 10;
+	x2 = x1 + nodeSize + 10;
+	y2 = y1 + nodeSize + 10;
+	const auto handle = ResourceManager::GetInstance().GetGraph(L"BoardSelectUI")->GetHandle();
+	DrawExtendGraph(x1, y1, x2, y2, handle, true);
+
 	// ハッキング残り時間の描画
 	// ゲージの高さは盤面の高さに合わせる
 	const int boardHeight = nodeSize * m_boardData.size.y;
 	float rate = m_hackFrame / kMaxHackingFrame;
-	int x1, y1, x2, y2;
 	x1 = kLeftTopPos.x - 50;
 	y1 = kLeftTopPos.y + boardHeight - 2 - boardHeight * rate;
 	x2 = kLeftTopPos.x - 2;
