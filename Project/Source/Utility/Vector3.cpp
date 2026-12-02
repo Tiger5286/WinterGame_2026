@@ -22,7 +22,7 @@ Vector3::~Vector3()
 void Vector3::Draw(const Vector3& start, const Vector3& end)
 {
 	DrawLine3D(start.ToDxLib(), end.ToDxLib(), 0xffff00);
-	Vector3 revVec = end;
+	Vector3 revVec = end - start;
 	revVec.Normalize();
 	revVec *= 20.0f;
 	revVec = end - revVec;
@@ -48,6 +48,11 @@ Vector3 Vector3::GetRandVec()
 	Vector3 vec = Vector3(rand[0], rand[1], rand[2]);
 	vec.Normalize();
 	return vec;
+}
+
+Vector3 Vector3::AngleToVector(float angle)
+{
+	return Vector3(-sinf(angle), 0.0f, -cosf(angle));
 }
 
 VECTOR Vector3::ToDxLib() const

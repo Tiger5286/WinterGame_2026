@@ -12,6 +12,9 @@ public:
     void Enter() override;
     void Update() override;
     void Exit() override;
+#ifdef _DEBUG
+    void Draw() override;
+#endif
 
     ID GetID() const override { return ID::Move; }
 };

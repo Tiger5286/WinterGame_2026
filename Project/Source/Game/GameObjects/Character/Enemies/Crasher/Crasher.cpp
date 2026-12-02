@@ -12,6 +12,7 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/Model.h"
 #include "State/CrasherStateIdle.h"
+#include "State/CrasherStateMove.h"
 #include "State/CrasherStateDeath.h"
 
 namespace
@@ -48,12 +49,11 @@ void Crasher::Init()
 
 	GetComponent<Physics>()->Init(GetComponent<Transform>(), GetComponent<CapsuleCollider>());
 
-	// TODO : モデルがまだ無い。モデルができたらここで読み込む
-	// m_pModel = ResourceManager::GetInstance().DuplicateModel(L"Crasher");
+	m_pModel = ResourceManager::GetInstance().DuplicateModel(L"Crasher");
 	// アニメーションを使うならAnimatorをコンストラクタで追加して、ここで初期化する
 
 	auto stateMachine = GetComponent<StateMachine<Crasher>>();
-	stateMachine->ChangeState(std::make_unique<CrasherStateIdle>(*this));
+	stateMachine->ChangeState(std::make_unique<CrasherStateMove>(*this));
 
 	Hackable::Info hackableInfo;
 	hackableInfo.func = [this](Hackable::HackedData data) { OnHacked(data); };

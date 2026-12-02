@@ -38,6 +38,13 @@ public:
 	/// <returns>ランダムな方向の単位ベクトル</returns>
 	static Vector3 GetRandVec();
 
+	/// <summary>
+	/// 角度からXZ平面上の単位ベクトルを返す
+	/// </summary>
+	/// <param name="angle">角度(ラジアン)</param>
+	/// <returns>XZ平面上の単位ベクトル</returns>
+	static Vector3 AngleToVector(float angle);
+
 // ----- 変換関数 -----
 	// DxLib用のベクトルに変換して返す
 	VECTOR ToDxLib() const;
