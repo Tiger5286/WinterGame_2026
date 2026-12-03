@@ -24,6 +24,7 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateIdle.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.cpp" />
     <ClCompile Include="Source\System\Laser.cpp" />
     <ClCompile Include="Source\Game\GameObjects\MiniDrone.cpp" />
     <ClCompile Include="Source\System\KeyboardInput.cpp" />
@@ -129,6 +130,7 @@
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateIdle.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.h" />
+    <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.h" />
     <ClInclude Include="Source\System\Laser.h" />
     <ClInclude Include="Source\Game\GameObjects\MiniDrone.h" />
     <ClInclude Include="Source\Game\SpecialNodes.h" />

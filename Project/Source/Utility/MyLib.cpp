@@ -259,6 +259,28 @@ void MyLib::DrawCircle3D(const Vector3& pos, const float radius, const int divNu
     }
 }
 
+void MyLib::DrawFan3D(const Vector3& pos, float angle, float fanAngle, float radius, int divNum, unsigned int color)
+{
+    Vector3 lineVec1 = Vector3::Back() * Matrix4x4::GetRotY(fanAngle) * Matrix4x4::GetRotY(angle) * radius;
+    Vector3 lineVec2 = Vector3::Back() * Matrix4x4::GetRotY(-fanAngle) * Matrix4x4::GetRotY(angle) * radius;
+    Vector3 lineVec3 = Vector3::Back() * Matrix4x4::GetRotY(angle) * radius;
+    DrawLine3D(pos.ToDxLib(), (pos + lineVec1).ToDxLib(), color);
+    DrawLine3D(pos.ToDxLib(), (pos + lineVec2).ToDxLib(), color);
+    DrawLine3D(pos.ToDxLib(), (pos + lineVec3).ToDxLib(), color);
+
+    const auto theta = fanAngle / divNum;
+    for (int i = 0; i < divNum; i++)
+    {
+        Vector3 tempV = lineVec2 * Matrix4x4::GetRotY(theta * i);
+        Vector3 tempV2 = lineVec2 * Matrix4x4::GetRotY(theta * (i + 1));
+        DrawLine3D((pos + tempV).ToDxLib(), (pos + tempV2).ToDxLib(), color);
+
+        tempV = lineVec1 * Matrix4x4::GetRotY(-theta * i);
+        tempV2 = lineVec1 * Matrix4x4::GetRotY(-theta * (i + 1));
+        DrawLine3D((pos + tempV).ToDxLib(), (pos + tempV2).ToDxLib(), color);
+    }
+}
+
 float MyLib::DegreeToRadian(float digree)
 {
     return digree / 180 * DX_PI_F;

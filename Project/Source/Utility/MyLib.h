@@ -60,6 +60,17 @@ namespace MyLib
 	/// <param name="color">円の色</param>
 	void DrawCircle3D(const Vector3& pos, const float radius, const int divNum, const unsigned int color);
 
+	/// <summary>
+	/// 3D空間に扇形を描画する。向きはY軸方向固定。
+	/// </summary>
+	/// <param name="pos">扇の中心点の位置</param>
+	/// <param name="angle">扇の向いている角度</param>
+	/// <param name="fanAngle">扇の中心角の大きさ</param>
+	/// <param name="radius">扇の半径</param>
+	/// <param name="divNum">扇を構成する線の分割数</param>
+	/// <param name="color">扇の色</param>
+	void DrawFan3D(const Vector3& pos, float angle, float fanAngle, float radius, int divNum, unsigned int color);
+
 	float DegreeToRadian(float digree);
 	float RadianToDegree(float radian);
 

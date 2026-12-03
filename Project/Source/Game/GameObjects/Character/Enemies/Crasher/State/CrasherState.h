@@ -13,6 +13,7 @@ public:
     {
         Idle,
         Move,
+        Attack,
         Death,
 
         Num
