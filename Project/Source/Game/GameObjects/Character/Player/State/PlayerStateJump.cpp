@@ -28,6 +28,17 @@ void PlayerStateJump::Update()
 {
 	auto physics = m_owner.GetComponent<Physics>();
 
+	// 移動処理
+	// 状態によって最高速度と加速度を設定
+	float maxSpeed = kMaxJogSpeed;
+	float accel = kJogAccel;
+	if (IsRun())
+	{
+		maxSpeed = kMaxRunSpeed;
+		accel = kRunAccel;
+	}
+	UpdateMove(accel, maxSpeed);
+
 	// 落ち始めたら落下ステートに遷移
 	if (physics->m_vel.y < 0.0f)
 	{

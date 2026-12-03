@@ -19,6 +19,17 @@ void PlayerStateFall::Enter()
 
 void PlayerStateFall::Update()
 {
+	// 移動処理
+	// 状態によって最高速度と加速度を設定
+	float maxSpeed = kMaxJogSpeed;
+	float accel = kJogAccel;
+	if (IsRun())
+	{
+		maxSpeed = kMaxRunSpeed;
+		accel = kRunAccel;
+	}
+	UpdateMove(accel, maxSpeed);
+
 	// 着地したら着地ステートに遷移する
 	if (m_owner.GetComponent<Physics>()->IsGrounded())
 	{
