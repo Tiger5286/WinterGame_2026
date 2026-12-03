@@ -12,7 +12,7 @@ class Crasher :
     public EnemyBase
 {
 public:
-    static constexpr int kMaxHp = 300;  // 仮の値
+    static constexpr int kMaxHp = 1000;  // 仮の値
 
 public:
     Crasher(const SpawnContext::Info& info);
