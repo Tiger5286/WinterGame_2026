@@ -12,3 +12,5 @@ graph,NormalWalkerTex,data/models/enemies/Walker.fbm/Ch36_1001_Diffuse_Cyber.png
 graph,HackedWalkerTex,data/models/enemies/Walker.fbm/Ch36_1001_Diffuse_Cyber_Open.png
 graph,NormalMutantTex,data/models/enemies/Mutant.fbm/Mutant_diffuse.png
 graph,HackedMutantTex,data/models/enemies/Mutant.fbm/Mutant_diffuse_open.png
+graph,NormalCrasherTex,data/models/enemies/Crasher.fbm/Crasher_BaseColor.png
+graph,HackedCrasherTex,data/models/enemies/Crasher.fbm/Crasher_BaseColor_Hacked.png

@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "DxLib.h"
 #include "../EnemyBase.h"
 #include "Components/Hackable.h"
 #include "Game/SpawnContext.h"

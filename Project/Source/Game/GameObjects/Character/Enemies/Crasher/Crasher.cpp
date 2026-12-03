@@ -12,9 +12,11 @@
 #include "Game/UI/EnemyHPUI.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/Model.h"
+#include "Resource/Graph.h"
 #include "State/CrasherStateIdle.h"
 #include "State/CrasherStateMove.h"
 #include "State/CrasherStateDeath.h"
+#include "Game/GameObjects/Character/Player/Player.h"
 
 namespace
 {
@@ -83,7 +85,15 @@ void Crasher::Update()
 		GetComponent<Physics>()->Update(ts);
 	}
 
-	GetComponent<Hackable>()->Update(ts);
+	auto hackable = GetComponent<Hackable>();
+	hackable->Update(ts);
+	// ハックが切れたら通常の見た目に戻す
+	if (!hackable->IsHacked())
+	{
+		auto& resourceManager = ResourceManager::GetInstance();
+		MV1SetTextureGraphHandle(m_pModel->GetHandle(), 0, resourceManager.GetGraph(L"NormalCrasherTex")->GetHandle(), false);
+		MV1SetMaterialEmiColor(m_pModel->GetHandle(), 0, GetColorF(0.0f, 0.0f, 0.0f, 1.0f));
+	}
 
 	// モデルができたらTransformに合わせる
 	if (m_pModel)
@@ -128,9 +138,85 @@ void Crasher::OnHacked(Hackable::HackedData data)
 {
 	EnemyBase::OnHacked(data);
 	// TODO : ハックされた時の処理
+	// ハッチが開く
+	const int frameIdx = MV1SearchFrame(m_pModel->GetHandle(), L"Crasher:BackHatch");
+
+	// 背中のコア(弱点)を設定する
+	auto hitbox = GetComponent<Hitbox>();
+	HitboxSphere::Info sphere;
+	sphere.frameName = L"Crasher:BackCore";
+	sphere.radius = 20.0f;
+	sphere.isWeakPoint = true;
+	hitbox->AddCollider(sphere);
+
+	// 見た目をハックされたものに変える
+	MV1SetTextureGraphHandle(m_pModel->GetHandle(), 0, ResourceManager::GetInstance().GetGraph(L"HackedCrasherTex")->GetHandle(), false);
+	MV1SetMaterialEmiColor(m_pModel->GetHandle(), 0, GetColorF(0.5f, 0.5f, 0.5f, 1.0f));
+	// プレイヤーの弾を回復させる
+	m_pPlayer.lock()->SetAmmoMax();
 }
 
 void Crasher::SetHitbox()
 {
-	// TODO : モデルができたら、フレームに合わせてヒットボックスを追加する
+	// ヒットボックスの初期化(サイズは仮。デバッグ表示を見ながら調整する)
+	auto hitbox = GetComponent<Hitbox>();
+	// 頭
+	HitboxSphere::Info sphere;
+	sphere.frameName = L"Crasher:Head";
+	sphere.radius = 30.0f;
+	sphere.pModel = m_pModel.get();
+	sphere.isWeakPoint = false;
+	hitbox->AddCollider(sphere);
+	// 右拳
+	sphere.frameName = L"Crasher:RightHand";
+	sphere.radius = 45.0f;
+	sphere.isWeakPoint = false;
+	hitbox->AddCollider(sphere);
+	// 左拳
+	sphere.frameName = L"Crasher:LeftHand";
+	hitbox->AddCollider(sphere);
+	// 胴
+	HitboxCapsule::Info capsule;
+	capsule.bottomFrameName = L"Crasher:Hips";
+	capsule.topFrameName = L"Crasher:Chest";
+	capsule.radius = 60.0f;
+	capsule.pModel = m_pModel.get();
+	hitbox->AddCollider(capsule);
+	// 右肩→肘
+	capsule.bottomFrameName = L"Crasher:RightArm";
+	capsule.topFrameName = L"Crasher:RightForeArm";
+	capsule.radius = 30.0f;
+	hitbox->AddCollider(capsule);
+	// 右肘→手
+	capsule.bottomFrameName = L"Crasher:RightForeArm";
+	capsule.topFrameName = L"Crasher:RightHand";
+	capsule.radius = 40.0f;
+	hitbox->AddCollider(capsule);
+	// 左肩→肘
+	capsule.bottomFrameName = L"Crasher:LeftArm";
+	capsule.topFrameName = L"Crasher:LeftForeArm";
+	capsule.radius = 30.0f;
+	hitbox->AddCollider(capsule);
+	// 左肘→手
+	capsule.bottomFrameName = L"Crasher:LeftForeArm";
+	capsule.topFrameName = L"Crasher:LeftHand";
+	capsule.radius = 40.0f;
+	hitbox->AddCollider(capsule);
+	// 右脚→膝
+	capsule.bottomFrameName = L"Crasher:RightUpLeg";
+	capsule.topFrameName = L"Crasher:RightLeg";
+	capsule.radius = 25.0f;
+	hitbox->AddCollider(capsule);
+	// 右膝→足
+	capsule.bottomFrameName = L"Crasher:RightLeg";
+	capsule.topFrameName = L"Crasher:RightFoot";
+	hitbox->AddCollider(capsule);
+	// 左脚→膝
+	capsule.bottomFrameName = L"Crasher:LeftUpLeg";
+	capsule.topFrameName = L"Crasher:LeftLeg";
+	hitbox->AddCollider(capsule);
+	// 左膝→足
+	capsule.bottomFrameName = L"Crasher:LeftLeg";
+	capsule.topFrameName = L"Crasher:LeftFoot";
+	hitbox->AddCollider(capsule);
 }
