@@ -28,6 +28,8 @@ void HitboxCapsule::Update()
 void HitboxCapsule::Draw()
 {
 #ifdef _DEBUG
+	if (!m_isEnabled) return;
+
 	unsigned int color = kColor;
 	if (m_info.isWeakPoint) color = kWeakPointColor;
 

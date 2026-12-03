@@ -21,8 +21,8 @@ public:
     void Update();
     void Draw();
 
-    void AddCollider(const HitboxSphere::Info& info);
-    void AddCollider(const HitboxCapsule::Info& info);
+    HitboxSphere* AddCollider(const HitboxSphere::Info& info);
+    HitboxCapsule* AddCollider(const HitboxCapsule::Info& info);
 
     const std::vector<std::shared_ptr<HitboxCollider>>& GetHitboxes() const { return m_hitboxes; }
 

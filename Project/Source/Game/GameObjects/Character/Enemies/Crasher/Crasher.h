@@ -6,6 +6,7 @@
 
 class Model;
 class EnemyHPUI;
+class HitboxSphere;
 
 class Crasher :
     public EnemyBase
@@ -34,6 +35,8 @@ private:
     // TODO : モデルがまだ無いのでnullptrのまま。モデルができたらInit()で読み込む
     std::unique_ptr<Model> m_pModel;
     std::shared_ptr<EnemyHPUI> m_pHPUI = nullptr;
+
+    HitboxSphere* m_weakPoint = nullptr;
 
     friend class CrasherState;
 };

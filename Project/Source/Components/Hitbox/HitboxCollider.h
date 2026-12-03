@@ -21,6 +21,9 @@ public:
 
 	virtual const Type GetType() const = 0;
 
-private:
+	void SetEnable(bool isEnable) { m_isEnabled = isEnable; }
+	bool IsEnabled() const { return m_isEnabled; }
 
+protected:
+	bool m_isEnabled = true;
 };

@@ -24,11 +24,11 @@ namespace
 	constexpr float kColliderRadius = 100.0f;
 	constexpr float kColliderHeight = 300.0f;
 
-	const Vector3 kHackLocalPos = { 0.0f,80.0f,0.0f };
+	const Vector3 kHackLocalPos = { 0.0f,150.0f,0.0f };
 	// TODO : Crasher用のボードを作ったら差し替える(今は仮でWalkerのボードを使っている)
 	constexpr const wchar_t* kHackBoardPath = L"data/hackBoard/walkerBoard.csv";
 
-	const Vector3 kHPUIOffset = { 0.0f,180.0f,0.0f };
+	const Vector3 kHPUIOffset = { 0.0f,300.0f,0.0f };
 }
 
 Crasher::Crasher(const SpawnContext::Info& info) :
@@ -93,6 +93,11 @@ void Crasher::Update()
 		auto& resourceManager = ResourceManager::GetInstance();
 		MV1SetTextureGraphHandle(m_pModel->GetHandle(), 0, resourceManager.GetGraph(L"NormalCrasherTex")->GetHandle(), false);
 		MV1SetMaterialEmiColor(m_pModel->GetHandle(), 0, GetColorF(0.0f, 0.0f, 0.0f, 1.0f));
+		// 弱点を無効にする
+		if (m_weakPoint)
+		{
+			m_weakPoint->SetEnable(false);
+		}
 	}
 
 	// モデルができたらTransformに合わせる
@@ -141,13 +146,11 @@ void Crasher::OnHacked(Hackable::HackedData data)
 	// ハッチが開く
 	const int frameIdx = MV1SearchFrame(m_pModel->GetHandle(), L"Crasher:BackHatch");
 
-	// 背中のコア(弱点)を設定する
-	auto hitbox = GetComponent<Hitbox>();
-	HitboxSphere::Info sphere;
-	sphere.frameName = L"Crasher:BackCore";
-	sphere.radius = 20.0f;
-	sphere.isWeakPoint = true;
-	hitbox->AddCollider(sphere);
+	// 弱点を有効にする
+	if (m_weakPoint)
+	{
+		m_weakPoint->SetEnable(true);
+	}
 
 	// 見た目をハックされたものに変える
 	MV1SetTextureGraphHandle(m_pModel->GetHandle(), 0, ResourceManager::GetInstance().GetGraph(L"HackedCrasherTex")->GetHandle(), false);
@@ -167,6 +170,11 @@ void Crasher::SetHitbox()
 	sphere.pModel = m_pModel.get();
 	sphere.isWeakPoint = false;
 	hitbox->AddCollider(sphere);
+	// 背中のコア(弱点)を設定する
+	sphere.frameName = L"Crasher:BackCore";
+	sphere.radius = 20.0f;
+	sphere.isWeakPoint = true;
+	m_weakPoint = hitbox->AddCollider(sphere);
 	// 右拳
 	sphere.frameName = L"Crasher:RightHand";
 	sphere.radius = 45.0f;

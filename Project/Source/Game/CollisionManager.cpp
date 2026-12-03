@@ -306,6 +306,8 @@ void CollisionManager::CheckCollShot(const Vector3& start, const Vector3& end, S
 
 			for (auto& col : hitBox->GetHitboxes())
 			{
+				if (col->IsEnabled() == false) continue;
+
 				if (col->GetType() == HitboxCollider::Type::Sphere)
 				{
 					auto sphere = std::dynamic_pointer_cast<HitboxSphere>(col);

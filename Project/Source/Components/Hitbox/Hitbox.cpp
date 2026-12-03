@@ -34,16 +34,18 @@ void Hitbox::Draw()
 #endif
 }
 
-void Hitbox::AddCollider(const HitboxSphere::Info& info)
+HitboxSphere* Hitbox::AddCollider(const HitboxSphere::Info& info)
 {
 	auto sphere = std::make_shared<HitboxSphere>();
 	sphere->SetInfo(info);
 	m_hitboxes.push_back(sphere);
+	return sphere.get();
 }
 
-void Hitbox::AddCollider(const HitboxCapsule::Info& info)
+HitboxCapsule* Hitbox::AddCollider(const HitboxCapsule::Info& info)
 {
 	auto capsule = std::make_shared<HitboxCapsule>();
 	capsule->SetInfo(info);
 	m_hitboxes.push_back(capsule);
+	return capsule.get();
 }
