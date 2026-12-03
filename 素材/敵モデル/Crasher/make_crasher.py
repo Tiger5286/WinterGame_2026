@@ -24,8 +24,88 @@ scene = bpy.context.scene
 # =====================================================================
 # procedural materials (baked to one BaseColor texture later)
 # =====================================================================
-def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6, panels=0.0):
-    """panels: Voronoi scale for panel seams (0 = none). Larger = smaller plates."""
+# ---- "hacked" look (baked to a second BaseColor): armour breaks open in patches, showing dark
+# machinery with cyan glowing cores and circuit lines (same idea as Walker / Mutant *_open textures).
+# The patches come from object-space Voronoi cells, so they stay continuous across UV seams.
+HACK_SWITCHES = []                    # Value nodes: 0 = normal bake, 1 = hacked bake
+HACK_INNER = (0.030, 0.040, 0.050)    # dark machinery inside the openings
+HACK_CYAN = (0.0, 0.80, 1.00)
+HACK_CYAN_HOT = (0.60, 1.00, 1.00)
+
+def add_hack(N, L, tc, src, amount):
+    """amount: how much of this material breaks open (1 = most). Returns a Mix node (Result = outputs[2])."""
+    sw = N.new("ShaderNodeValue"); sw.outputs[0].default_value = 0.0
+    HACK_SWITCHES.append(sw)
+    # broken plates: Voronoi cells (~15 cm), a random subset of them is opened, inset from the cell border.
+    # A little noise warps the coordinates so the edges look torn instead of perfectly straight.
+    nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 9.0; nz.inputs["Detail"].default_value = 3
+    L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    off = N.new("ShaderNodeVectorMath"); off.operation = 'SUBTRACT'; off.inputs[1].default_value = (0.5, 0.5, 0.5)
+    L.new(nz.outputs["Color"], off.inputs[0])
+    sc = N.new("ShaderNodeVectorMath"); sc.operation = 'SCALE'; sc.inputs["Scale"].default_value = 0.05
+    L.new(off.outputs[0], sc.inputs[0])
+    warp = N.new("ShaderNodeVectorMath"); warp.operation = 'ADD'
+    L.new(tc.outputs["Object"], warp.inputs[0]); L.new(sc.outputs[0], warp.inputs[1])
+    cell = N.new("ShaderNodeTexVoronoi"); cell.feature = 'F1'; cell.inputs["Scale"].default_value = 6.5
+    edge = N.new("ShaderNodeTexVoronoi"); edge.feature = 'DISTANCE_TO_EDGE'; edge.inputs["Scale"].default_value = 6.5
+    L.new(warp.outputs[0], cell.inputs["Vector"]); L.new(warp.outputs[0], edge.inputs["Vector"])
+    rnd = N.new("ShaderNodeSeparateColor"); L.new(cell.outputs["Color"], rnd.inputs[0])
+    cover = 0.45 * amount             # share of cells that break open
+
+    def rng(a, b, lo=0.0, hi=1.0, src_socket=None):
+        mr = N.new("ShaderNodeMapRange"); mr.clamp = True
+        mr.inputs["From Min"].default_value = a; mr.inputs["From Max"].default_value = b
+        mr.inputs["To Min"].default_value = lo; mr.inputs["To Max"].default_value = hi
+        L.new(src_socket if src_socket is not None else edge.outputs["Distance"], mr.inputs["Value"])
+        return mr.outputs["Result"]
+
+    def mul(a, b):
+        m = N.new("ShaderNodeMath"); m.operation = 'MULTIPLY'
+        L.new(a, m.inputs[0])
+        if isinstance(b, float):
+            m.inputs[1].default_value = b
+        else:
+            L.new(b, m.inputs[1])
+        return m.outputs[0]
+
+    def mix(fac, a, b):
+        m = N.new("ShaderNodeMix"); m.data_type = 'RGBA'
+        L.new(fac, m.inputs["Factor"])
+        if isinstance(a, tuple):
+            m.inputs[6].default_value = (*a, 1)
+        else:
+            L.new(a, m.inputs[6])
+        m.inputs[7].default_value = (*b, 1)
+        return m
+
+    sel = rng(1.0 - cover, 1.0 - cover + 0.001, src_socket=rnd.outputs["Red"])   # 1 = this cell opens
+    rim = mul(rng(0.02, 0.05), sel)    # scorched, chipped edge around each opening
+    hole = mul(rng(0.055, 0.065), sel) # the opening itself (sharp edge)
+    core = rng(0.07, 0.25)             # glow grows towards the middle of the opening
+    # circuit traces: Voronoi cell borders, brighter towards the core
+    vor = N.new("ShaderNodeTexVoronoi"); vor.feature = 'DISTANCE_TO_EDGE'
+    vor.inputs["Scale"].default_value = 22
+    L.new(tc.outputs["Object"], vor.inputs["Vector"])
+    line = N.new("ShaderNodeMapRange"); line.clamp = True
+    line.inputs["From Min"].default_value = 0.0; line.inputs["From Max"].default_value = 0.035
+    line.inputs["To Min"].default_value = 1.0; line.inputs["To Max"].default_value = 0.0
+    L.new(vor.outputs["Distance"], line.inputs["Value"])
+
+    inner = mix(core, HACK_INNER, HACK_CYAN)
+    lit = N.new("ShaderNodeMath"); lit.operation = 'ADD'; lit.inputs[1].default_value = 0.25
+    L.new(core, lit.inputs[0])
+    inner = mix(mul(line.outputs["Result"], lit.outputs[0]), inner.outputs[2], HACK_CYAN_HOT)
+    hot = rng(0.22, 0.36)              # white-hot centre
+    inner = mix(hot, inner.outputs[2], HACK_CYAN_HOT)
+
+    out = mix(mul(rim, mul(sw.outputs[0], 0.85)), src.outputs[2], (0.07, 0.08, 0.09))
+    out = mix(mul(hole, sw.outputs[0]), out.outputs[2], (0, 0, 0))
+    L.new(inner.outputs[2], out.inputs[7])
+    return out
+
+def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6, panels=0.0, hack=0.0):
+    """panels: Voronoi scale for panel seams (0 = none). Larger = smaller plates.
+    hack: how much of this material breaks open in the hacked texture (0 = never)."""
     m = bpy.data.materials.new(name)
     if m.node_tree is None:
         m.use_nodes = True
@@ -108,6 +188,8 @@ def metal_mat(name, base, wear, metal, rough, wear_amt=1.0, grime=0.6, panels=0.
         final_col = seamcol
     else:
         height.inputs[1].default_value = 0.0
+    if hack > 0:
+        final_col = add_hack(N, L, tc, final_col, hack)
     L.new(final_col.outputs[2], bsdf.inputs["Base Color"])
     # rounded edges (bevel normal) + seams / fine roughness (bump)
     bevn = N.new("ShaderNodeBevel"); bevn.inputs["Radius"].default_value = 0.012; bevn.samples = 8
@@ -132,12 +214,12 @@ def glow_mat(name, col, strength):
     return m
 
 # dull, dirty off-white armour (not clean plastic), near-black red frame, dark gunmetal recesses
-M_ARMOR  = metal_mat("Armor",  (0.58, 0.59, 0.58), (0.30, 0.31, 0.32), 0.25, 0.50, wear_amt=1.5, grime=0.85, panels=3.0)
-M_SILVER = metal_mat("Silver", (0.34, 0.35, 0.37), (0.70, 0.70, 0.72), 0.95, 0.32, wear_amt=0.9, grime=0.7, panels=4.5)
-M_FRAME  = metal_mat("Frame",  (0.10, 0.018, 0.018), (0.26, 0.08, 0.06), 0.60, 0.45, wear_amt=0.9, grime=0.8)
-M_DARK   = metal_mat("Gunmetal", (0.055, 0.06, 0.065), (0.30, 0.30, 0.32), 0.85, 0.40, wear_amt=0.8, grime=0.7)
+M_ARMOR  = metal_mat("Armor",  (0.58, 0.59, 0.58), (0.30, 0.31, 0.32), 0.25, 0.50, wear_amt=1.5, grime=0.85, panels=3.0, hack=1.0)
+M_SILVER = metal_mat("Silver", (0.34, 0.35, 0.37), (0.70, 0.70, 0.72), 0.95, 0.32, wear_amt=0.9, grime=0.7, panels=4.5, hack=0.8)
+M_FRAME  = metal_mat("Frame",  (0.10, 0.018, 0.018), (0.26, 0.08, 0.06), 0.60, 0.45, wear_amt=0.9, grime=0.8, hack=0.5)
+M_DARK   = metal_mat("Gunmetal", (0.055, 0.06, 0.065), (0.30, 0.30, 0.32), 0.85, 0.40, wear_amt=0.8, grime=0.7, hack=0.4)
 M_CABLE  = metal_mat("Cable",  (0.02, 0.02, 0.022), (0.07, 0.07, 0.08), 0.10, 0.60, wear_amt=0.3, grime=0.4)
-M_WARN   = metal_mat("Warning", (0.60, 0.36, 0.05), (0.30, 0.28, 0.25), 0.20, 0.50, wear_amt=1.6, grime=0.8)
+M_WARN   = metal_mat("Warning", (0.60, 0.36, 0.05), (0.30, 0.28, 0.25), 0.20, 0.50, wear_amt=1.6, grime=0.8, hack=0.6)
 M_GLOW   = glow_mat("Glow", (1.0, 0.05, 0.03), 10.0)
 
 # =====================================================================
@@ -318,14 +400,25 @@ for s in (-1, 1):
 CF.tbox((0.52, 0.30, 0.56), (0, 0.46, 0.02), M_SILVER, C, top=(0.85, 0.8), bevel=0.04)
 for z in (-0.14, 0.0, 0.14):
     CF.box((0.34, 0.02, 0.045), (0, 0.615, z), M_GLOW, C, bevel=0)
-for x in (-0.18, -0.06, 0.06, 0.18):
-    CF.box((0.03, 0.04, 0.46), (x, 0.625, 0.0), M_DARK, C, bevel=0)
 for x in (-0.20, -0.10, 0.0, 0.10, 0.20):
     CF.tbox((0.035, 0.22, 0.14), (x, 0.40, 0.36), M_DARK, C, top=(1, 0.6), bevel=0.008)
 CF.hazard((0, 0.20, 0.435), 0.50, 0.08, C, n=7)
+# hatch over the reactor (weak point): hinged on its top edge, swings up and away from the back.
+# Its own bone "BackHatch" (pivot = HATCH_PIVOT) is rotated by the game when the Crasher is hacked.
+HB = "BackHatch"
+HATCH_PIVOT = (0, 0.655, 0.25)              # CF local: top edge of the plate, middle of its thickness
+HATCH_OPEN_DEG = 100                        # preview only: how far the hatch swings open
+CF.box((0.44, 0.03, 0.50), (0, 0.655, 0.0), M_SILVER, HB, bevel=0.012)
+for x in (-0.12, -0.04, 0.04, 0.12):        # ribs on the outside of the plate
+    CF.box((0.03, 0.03, 0.38), (x, 0.685, 0.02), M_DARK, HB, bevel=0)
 for s in (-1, 1):
-    for z in (-0.2, 0.2):
-        CF.bolt((0.23 * s, 0.615, z), "y", C)
+    for z in (-0.21, 0.21):
+        CF.bolt((0.19 * s, 0.672, z), "y", HB)
+    # hinge knuckles fixed to the reactor (chest)
+    CF.cyl(0.022, 0.07, (0.16 * s, 0.655, 0.25), M_FRAME, C, extra=ALONG_X, verts=10)
+    CF.box((0.06, 0.09, 0.03), (0.16 * s, 0.61, 0.25), M_FRAME, C, bevel=0)
+CF.box((0.30, 0.012, 0.05), (0, 0.672, -0.215), M_GLOW, HB, bevel=0)   # status strip on the hatch's lower edge
+for s in (-1, 1):
     pipe([CF.p(0.20 * s, 0.40, 0.30), CF.p(0.42 * s, 0.25, 0.48), (0.62 * s, -0.08, 2.24)], 0.04, M_CABLE, C)
     pipe([CF.p(0.12 * s, 0.40, 0.32), CF.p(0.30 * s, 0.30, 0.52), (0.50 * s, -0.02, 2.28)], 0.03, M_CABLE, C)
 
@@ -460,6 +553,10 @@ bone("Hips", HIP_C, SPINE0)
 bone("Spine", SPINE0, CHEST0, "Hips")
 bone("Chest", CHEST0, CHEST1, "Spine")
 bone("Head", HEAD0, HEAD1, "Chest")
+# back hatch: head = hinge, tail along the hinge line (+X) -> the hatch opens by rotating around the bone's own axis
+bone("BackHatch", CF.p(*HATCH_PIVOT), CF.p(0.10, HATCH_PIVOT[1], HATCH_PIVOT[2]), "Chest")
+# weak point marker (no mesh): centre of the glowing reactor under the hatch, tail points out of the back
+bone("BackCore", CF.p(0, 0.62, 0.0), CF.p(0, 0.72, 0.0), "Chest")
 for s in (-1, 1):
     j = J(s); S = SIDE(s)
     bone(S + "Shoulder", j["SHO0"], j["SHO1"], "Chest")
@@ -520,6 +617,20 @@ bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=6, use_clear=T
 img.filepath_raw = os.path.join(OUT, NAME + "_BaseColor.png"); img.file_format = 'PNG'
 img.save()
 print("BAKED")
+
+# same UVs, armour broken open with cyan glow: swapped in by the game after the Crasher is hacked
+img_h = bpy.data.images.new(NAME + "_BaseColor_Hacked", TEX_RES, TEX_RES, alpha=False)
+for sw in HACK_SWITCHES:
+    sw.outputs[0].default_value = 1.0
+for m in SRC_MATS:
+    n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img_h
+    m.node_tree.nodes.active = n
+bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=6, use_clear=True)
+img_h.filepath_raw = os.path.join(OUT, NAME + "_BaseColor_Hacked.png"); img_h.file_format = 'PNG'
+img_h.save()
+for sw in HACK_SWITCHES:
+    sw.outputs[0].default_value = 0.0
+print("BAKED HACKED")
 
 # tangent-space normal map: rounded edges + panel seams + fine surface roughness
 img_n = bpy.data.images.new(NAME + "_Normal", TEX_RES, TEX_RES, alpha=False, is_data=True)
@@ -694,8 +805,22 @@ A_SLAM = {"Hips": (8, 0, 0), "Spine": (15, 0, 0), "Chest": (30, 0, 0), "Head": (
           "*Shoulder": (0, 2, 0), "*Arm": (-100, 4, 0), "*ForeArm": (-10, 0, 0), "*Hand": (15, 0, 0),
           "*UpLeg": (-38, 0, 0), "*Leg": (50, 0, 0), "*Foot": (-20, 0, 0), "_loc": (0, -0.10, -0.18)}
 A_HOLD = dict(A_SLAM); A_HOLD["Chest"] = (33, 0, 0); A_HOLD["_loc"] = (0, -0.10, -0.20)
+# end of the long wind-up: pulled back a little further and lower, about to burst
+A_WINDUP2 = dict(A_WINDUP); A_WINDUP2["Chest"] = (-19, 0, 0); A_WINDUP2["*Arm"] = (-158, 12, 0)
+A_WINDUP2["*UpLeg"] = (-10, 0, 0); A_WINDUP2["*Leg"] = (14, 0, 0); A_WINDUP2["*Foot"] = (-4, 0, 0)
+A_WINDUP2["_loc"] = (0, 0.08, -0.02)
+# end of the recovery: still stuck in the slam, the chest has sagged slightly
+A_HOLD2 = dict(A_HOLD); A_HOLD2["Chest"] = (35, 0, 0); A_HOLD2["Head"] = (-26, 0, 0)
+# keyframes are 30 fps; the game plays them at 0.5 per frame (60 fps), so 1 key = 2 game frames
+ATK_WINDUP_IN = 30      # reach the wind-up pose
+ATK_WINDUP_END = 60     # wind-up done (= 120 game frames)
+ATK_SLAM = 68           # fists hit the ground
+ATK_SETTLE = 78         # impact settles
+ATK_HOLD_END = ATK_SLAM + 90   # stay down (= 180 game frames after the hit)
+ATK_LEN = ATK_HOLD_END + 14    # back to neutral
 def attack(f):
-    return blend([(0, A_NEUTRAL), (16, A_WINDUP), (24, A_SLAM), (34, A_HOLD), (48, A_NEUTRAL)], f)
+    return blend([(0, A_NEUTRAL), (ATK_WINDUP_IN, A_WINDUP), (ATK_WINDUP_END, A_WINDUP2), (ATK_SLAM, A_SLAM),
+                  (ATK_SETTLE, A_HOLD), (ATK_HOLD_END, A_HOLD2), (ATK_LEN, A_NEUTRAL)], f)
 
 # ---------- Death: recoil, knees buckle, topple forward, 72 f (one shot)
 D_RECOIL = {"Spine": (-10, 0, 0), "Chest": (-20, 0, 5), "Head": (20, 0, -10),
@@ -714,7 +839,7 @@ def death(f):
 make_action("Idle", 60, idle)
 make_action("Walk", 40, walk)
 make_action("Charge", 24, charge)
-make_action("Attack", 48, attack)
+make_action("Attack", ATK_LEN, attack)
 make_action("Death", 72, death, ground=lambda f: f >= 30)   # once the knees give way, keep the body on the floor
 arm.animation_data.action = bpy.data.actions["Idle"]
 scene.frame_start, scene.frame_end = 0, 60
@@ -802,6 +927,30 @@ for suffix, pos in (("", (-2.0, -3.6, 0.9)), ("_rear", (2.0, 3.6, 0.9))):   # lo
     scene.render.filepath = os.path.join(OUT, NAME + "_preview" + suffix + ".png")
     scene.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True)
+# rear view with the hatch open (preview only; the game opens it by rotating the BackHatch frame)
+arm.animation_data.action = None
+apply_pose(idle(0))
+PB[P + "BackHatch"].rotation_quaternion = q_world(P + "BackHatch", HATCH_OPEN_DEG, 0, 0)
+bpy.context.view_layer.update()
+aim((2.0, 3.6, 0.9), (0, 0, 1.45))
+scene.render.filepath = os.path.join(OUT, NAME + "_preview_rear_open.png")
+bpy.ops.render.render(write_still=True)
+aim((1.2, 2.2, 3.2), (0, 0.3, 1.9))
+scene.render.filepath = os.path.join(OUT, NAME + "_preview_rear_open_top.png")
+bpy.ops.render.render(write_still=True)
+PB[P + "BackHatch"].rotation_quaternion = (1, 0, 0, 0)
+arm.animation_data.action = bpy.data.actions["Idle"]
+scene.frame_set(0)
+# hacked look: hacked texture + glow material turned cyan (the game does the same swap)
+t.image = img_h
+glow_b = M_GLOW.node_tree.nodes.get("Principled BSDF")
+glow_b.inputs["Base Color"].default_value = (*HACK_CYAN, 1); glow_b.inputs["Emission Color"].default_value = (*HACK_CYAN, 1)
+for suffix, pos in (("_hacked", (-2.0, -3.6, 0.9)), ("_hacked_rear", (2.0, 3.6, 0.9))):
+    aim(pos, (0, 0, 1.45))
+    scene.render.filepath = os.path.join(OUT, NAME + "_preview" + suffix + ".png")
+    bpy.ops.render.render(write_still=True)
+t.image = img
+glow_b.inputs["Base Color"].default_value = (1.0, 0.05, 0.03, 1); glow_b.inputs["Emission Color"].default_value = (1.0, 0.05, 0.03, 1)
 print("STILLS")
 
 if VIDEO:
