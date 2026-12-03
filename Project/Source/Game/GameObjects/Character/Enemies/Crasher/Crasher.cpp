@@ -17,15 +17,14 @@
 #include "State/CrasherStateMove.h"
 #include "State/CrasherStateDeath.h"
 #include "Game/GameObjects/Character/Player/Player.h"
+#include <cmath>
 
 namespace
 {
-	// 仮の値。モデルができたら大きさを合わせる
 	constexpr float kColliderRadius = 100.0f;
 	constexpr float kColliderHeight = 300.0f;
 
 	const Vector3 kHackLocalPos = { 0.0f,150.0f,0.0f };
-	// TODO : Crasher用のボードを作ったら差し替える(今は仮でWalkerのボードを使っている)
 	constexpr const wchar_t* kHackBoardPath = L"data/hackBoard/crasherBoard.csv";
 
 	const Vector3 kHPUIOffset = { 0.0f,300.0f,0.0f };
@@ -71,10 +70,15 @@ void Crasher::Init()
 	m_hp = kMaxHp;
 	m_pHPUI = std::make_shared<EnemyHPUI>();
 	UIManager::GetInstance().AddUI(m_pHPUI);
+
+	// ハッチのボーンと初期行列を取得する
+	m_hatchFrame = MV1SearchFrame(m_pModel->GetHandle(), L"Crasher:BackHatch");
+	m_defaultHatchMatrix = MV1GetFrameLocalMatrix(m_pModel->GetHandle(), m_hatchFrame);
 }
 
 void Crasher::Update()
 {
+	m_frame++;
 	const float ts = GetTimeScale();
 
 	GetComponent<StateMachine<Crasher>>()->Update();
@@ -98,13 +102,16 @@ void Crasher::Update()
 		{
 			m_weakPoint->SetEnable(false);
 		}
+		// ハッチを閉じる
+		m_targetHatchAngle = 0.0f;
+		//MV1SetFrameUserLocalMatrix(m_pModel->GetHandle(), m_hatchFrame, m_defaultHatchMatrix);
 	}
 
-	// モデルができたらTransformに合わせる
-	if (m_pModel)
-	{
-		m_pModel->SetTransform(*GetComponent<Transform>());
-	}
+	// ハッチの開閉
+	m_nowHatchAngle = std::lerp(m_nowHatchAngle, m_targetHatchAngle, 0.1f);
+	MV1SetFrameUserLocalMatrix(m_pModel->GetHandle(), m_hatchFrame, MMult(MGetRotY(-m_nowHatchAngle), m_defaultHatchMatrix));
+
+	m_pModel->SetTransform(*GetComponent<Transform>());
 
 	EnemyHPUI::Info info;
 	info.uiPos = GetComponent<Transform>()->pos + kHPUIOffset;
@@ -143,7 +150,8 @@ void Crasher::OnHacked(Hackable::HackedData data)
 {
 	EnemyBase::OnHacked(data);
 	// ハッチが開く
-	const int frameIdx = MV1SearchFrame(m_pModel->GetHandle(), L"Crasher:BackHatch");
+	m_targetHatchAngle = DX_PI_F;
+	//MV1SetFrameUserLocalMatrix(m_pModel->GetHandle(), m_hatchFrame, MMult(MGetRotY(DX_PI_F), m_defaultHatchMatrix));
 
 	// 弱点を有効にする
 	if (m_weakPoint)

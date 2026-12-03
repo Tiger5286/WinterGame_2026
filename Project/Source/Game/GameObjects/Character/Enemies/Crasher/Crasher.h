@@ -32,11 +32,17 @@ private:
     void SetHitbox();
 
 private:
-    // TODO : モデルがまだ無いのでnullptrのまま。モデルができたらInit()で読み込む
     std::unique_ptr<Model> m_pModel;
     std::shared_ptr<EnemyHPUI> m_pHPUI = nullptr;
 
     HitboxSphere* m_weakPoint = nullptr;
+
+    // 弱点ハッチ開閉用
+    int m_frame = 0;
+    int m_hatchFrame = -1;
+    MATRIX m_defaultHatchMatrix = {};
+    float m_nowHatchAngle = 0.0f;
+    float m_targetHatchAngle = 0.0f;
 
     friend class CrasherState;
 };
