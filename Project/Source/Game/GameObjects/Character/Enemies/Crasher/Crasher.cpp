@@ -26,7 +26,7 @@ namespace
 
 	const Vector3 kHackLocalPos = { 0.0f,150.0f,0.0f };
 	// TODO : Crasher用のボードを作ったら差し替える(今は仮でWalkerのボードを使っている)
-	constexpr const wchar_t* kHackBoardPath = L"data/hackBoard/walkerBoard.csv";
+	constexpr const wchar_t* kHackBoardPath = L"data/hackBoard/crasherBoard.csv";
 
 	const Vector3 kHPUIOffset = { 0.0f,300.0f,0.0f };
 }
@@ -142,7 +142,6 @@ void Crasher::Death()
 void Crasher::OnHacked(Hackable::HackedData data)
 {
 	EnemyBase::OnHacked(data);
-	// TODO : ハックされた時の処理
 	// ハッチが開く
 	const int frameIdx = MV1SearchFrame(m_pModel->GetHandle(), L"Crasher:BackHatch");
 
