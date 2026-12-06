@@ -28,15 +28,22 @@ namespace
 
 	constexpr float kNear = 20.0f;
 	constexpr float kFar = 5000.0f;
+
+	// エイムアシストの数値
+	// 敵への向きとの差が何度以下なら感度を下げるか
+	const float kAimAssistAngle = std::cosf(DX_PI_F / 180.0f * 5.0f);
+	// 感度を何倍にするか
+	constexpr float kAimAssistSensitivity = 0.3f;
 }
 
 void Camera::Init()
 {
 	Transform& transform = *GetComponent<Transform>();
 	transform.pos = Vector3(0, 0, 0);
-	SetCameraPositionAndTarget_UpVecY(transform.pos, m_targetPos);
+	SetCameraPositionAndTarget_UpVecY(transform.pos, m_cameraTargetPos);
 	SetupCamera_Perspective(kDefaultFov);
 	SetCameraNearFar(kNear, kFar);
+	m_sensitivity = kSensitivity;
 }
 
 void Camera::Update()
@@ -61,14 +68,14 @@ void Camera::Update()
 	while (transform.rot.y < 0.0f) transform.rot.y += DX_PI_F * 2;
 
 	// ターゲット位置を計算
-	m_targetPos = m_pPlayer.lock()->GetComponent<Transform>()->pos;
+	m_cameraTargetPos = m_pPlayer.lock()->GetComponent<Transform>()->pos;
 
 	// ベクトルを回転させて位置を求める
 	Vector3 rootVec = Vector3(0, 0, -kDefaultDist);
 
 	Matrix4x4 rotYMat = Matrix4x4::GetRotY(transform.rot.y);
 	Matrix4x4 rotXMat = Matrix4x4::GetRotX(transform.rot.x);
-	Matrix4x4 transMat = Matrix4x4::GetTranslate(m_targetPos);
+	Matrix4x4 transMat = Matrix4x4::GetTranslate(m_cameraTargetPos);
 
 	// 求めた位置を代入して計算
 	Matrix4x4 mat = rotXMat * rotYMat * transMat;
@@ -83,28 +90,28 @@ void Camera::Update()
 	}
 
 	// Y位置オフセットを適用
-	m_targetPos.y += offset.y;
+	m_cameraTargetPos.y += offset.y;
 	transform.pos.y += offset.y;
 
 	// X位置オフセットを適用
-	Vector3 rightVec = Vector3::Up().Cross(m_targetPos - transform.pos).Normalized();
-	m_targetPos += rightVec * offset.x;
+	Vector3 rightVec = Vector3::Up().Cross(m_cameraTargetPos - transform.pos).Normalized();
+	m_cameraTargetPos += rightVec * offset.x;
 	transform.pos += rightVec * offset.x;
 
 	// カメラと地形の当たり判定
 	// 敵などのカプセルには反応させず、地形(ポリゴン)とだけ判定する
-	auto result = ServiceLocator::GetInstance().GetCollisionManager().RayCast(m_targetPos, transform.pos, true);
+	auto result = ServiceLocator::GetInstance().GetCollisionManager().RayCast(m_cameraTargetPos, transform.pos, true);
 	if (result.isHit)
 	{
-		Vector3 toCamera = result.hitPos - m_targetPos;
+		Vector3 toCamera = result.hitPos - m_cameraTargetPos;
 		float dist = toCamera.Length();
 		// 壁から少し手前に置く(注視点を通り越さないように最低距離を残す)
 		float newDist = (std::max)(dist - kWallMargin, 1.0f);
-		transform.pos = m_targetPos + toCamera.Normalized() * newDist;
+		transform.pos = m_cameraTargetPos + toCamera.Normalized() * newDist;
 	}
 
 	// ライトの方向をカメラの向きに合わせる
-	Vector3 lightDir = (m_targetPos - transform.pos).Normalized();
+	Vector3 lightDir = (m_cameraTargetPos - transform.pos).Normalized();
 	// y軸の方向を調整する
 	lightDir.y = -0.5f;
 	SetLightDirection(lightDir);
@@ -121,7 +128,7 @@ void Camera::Update()
 	SetupCamera_Perspective(m_fov);
 
 	// DxLibのカメラに適用
-	SetCameraPositionAndTarget_UpVecY(transform.pos, m_targetPos);
+	SetCameraPositionAndTarget_UpVecY(transform.pos, m_cameraTargetPos);
 
 	// Effekseerと同期
 	Effekseer_Sync3DSetting();
@@ -137,15 +144,38 @@ void Camera::AddRecoil(const Vector2& recoil)
 	m_recoil += recoil;
 }
 
+void Camera::AimFriction()
+{
+	// エイムアシストの処理
+	// ターゲットが設定されていなければ処理しない
+	if (!m_targetObjectPos) return;
+
+	// ターゲットの方向を計算
+	Vector3 toTarget = m_targetObjectPos.value() - GetTransform().pos;
+	toTarget.Normalize();
+	// カメラの向きのベクトルを計算
+	Vector3 cameraDir = m_cameraTargetPos - GetTransform().pos;
+	cameraDir.Normalize();
+
+	// 2つのベクトルの角度を計算
+	float dot = cameraDir.Dot(toTarget);
+	if (dot > kAimAssistAngle)
+	{
+		// 角度が一定以下なら感度を下げる
+		m_sensitivity *= kAimAssistSensitivity;
+	}
+}
+
 void Camera::Control()
 {
 	Transform& transform = *GetComponent<Transform>();
 	Vector2 stick = PadInput::GetInstance().GetStickInput(PadInput::LR::Right);
-	float sensitivity = kSensitivity;
+	m_sensitivity = kSensitivity;
 	if (m_pPlayer.lock()->IsAim())
 	{
-		sensitivity = kAimSensitivity;
+		m_sensitivity = kAimSensitivity;
 	}
-	transform.rot.y += stick.x * sensitivity;
-	transform.rot.x += -stick.y * sensitivity;
+	AimFriction();
+	transform.rot.y += stick.x * m_sensitivity;
+	transform.rot.x += -stick.y * m_sensitivity;
 }

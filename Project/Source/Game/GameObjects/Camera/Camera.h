@@ -2,6 +2,7 @@
 #include "../GameObject.h"
 #include "Utility/Vector3.h"
 #include "Utility/Vector2.h"
+#include <optional>
 
 class Player;
 
@@ -20,18 +21,25 @@ public:
 
     void SetPlayer(std::weak_ptr<Player> pPlayer) { m_pPlayer = pPlayer; }
 
-    const Vector3& GetTargetPos() const { return m_targetPos; }
+    Vector3 GetCameraTargetPos() const { return m_cameraTargetPos; }
 
     void AddRecoil(const Vector2& recoil);
 
+	void SetTargetObjectPos(const std::optional<Vector3>& pos) { m_targetObjectPos = pos; }
+
 private:
+    void AimFriction();
     void Control();
 
 private:
     float m_fov = kDefaultFov;
-    Vector3 m_targetPos = Vector3::Zero();
+	float m_sensitivity = 0.0f;
+    Vector3 m_cameraTargetPos = Vector3::Zero();
     std::weak_ptr<Player> m_pPlayer;
 
     Vector2 m_recoil;
+
+	// 狙っているオブジェクトの位置(無ければnullopt)(エイムアシスト処理に使う)
+	std::optional<Vector3> m_targetObjectPos = std::nullopt;
 };
 

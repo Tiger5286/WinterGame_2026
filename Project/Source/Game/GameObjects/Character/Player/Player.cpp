@@ -222,8 +222,8 @@ void Player::Update()
 		if (m_shotIntervalFrame == 0 && m_ammo > 0)
 		{
 			const Vector3 cameraPos = m_pCamera.lock()->GetComponent<Transform>()->pos;
-			const Vector3& target = m_pCamera.lock()->GetTargetPos();
-			Vector3 vec = target - cameraPos;
+			const Vector3& cameraTargetPos = m_pCamera.lock()->GetCameraTargetPos();
+			Vector3 vec = cameraTargetPos - cameraPos;
 			vec.Normalize();
 			vec *= 2000;
 			Vector3 end = cameraPos + vec;
@@ -268,6 +268,27 @@ void Player::Update()
 		m_isShooting = false;
 	}
 
+	// エイムしているときのみ
+	if (m_isAim)
+	{
+		// ハッキング対象があればハッキングマネージャーに渡す
+		m_pHackingManager.lock()->SetTarget(target);
+		// ハッキング対象の位置をカメラに知らせる
+		if (target)
+		{
+			Vector3 targetPos = target->GetComponent<Transform>()->pos + target->GetComponent<Hackable>()->GetHackLocalPos();
+			m_pCamera.lock()->SetTargetObjectPos(targetPos);
+		}
+		else
+		{
+			m_pCamera.lock()->SetTargetObjectPos(std::nullopt);
+		}
+	}
+	else	// エイムしていない時はハッキング対象の位置をカメラに知らせない
+	{
+		m_pCamera.lock()->SetTargetObjectPos(std::nullopt);
+	}
+
 	// エイムまたは射撃しているときは向きをカメラの向きに固定する
 	if (m_isAim || m_isShooting)
 	{
@@ -286,9 +307,6 @@ void Player::Update()
 		// モデルの向きを更新
 		float cameraRotX = m_pCamera.lock()->GetComponent<Transform>()->rot.x;
 		GetComponent<Animator>()->SetAimAngle(-cameraRotX);
-
-		// ハッキング対象があればハッキングマネージャーに渡す
-		m_pHackingManager.lock()->SetTarget(target);
 	}
 	else
 	{
