@@ -128,7 +128,7 @@ void CameraStateFree::AimMagnetism()
 	cameraDir.Normalize();
 	// 2つのベクトルの角度を計算
 	float dot = cameraDir.Dot(toTarget);
-	if (dot > kAimAssistFrictionAngle)
+	if (dot > kAimAssistMagnetismAngle)
 	{
 		// 角度が一定以下なら吸いつく
 		float diffY = MyLib::GetAngleDiff(transform.rot.y, rotY);
