@@ -32,6 +32,8 @@ private:
     void AimMagnetism();    // エイムアシスト(吸いつき)
     void Control();
 
+    
+
 private:
     float m_fov = kDefaultFov;
 	float m_sensitivity = 0.0f;

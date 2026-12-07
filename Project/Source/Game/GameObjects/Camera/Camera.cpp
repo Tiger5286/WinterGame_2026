@@ -8,6 +8,7 @@
 #include "System/ServiceLocator.h"
 #include "Game/CollisionManager.h"
 #include "EffekseerForDXLib.h"
+#include "Utility/MyLib.h"
 
 namespace
 {
@@ -30,10 +31,15 @@ namespace
 	constexpr float kFar = 5000.0f;
 
 	// エイムアシストの数値
-	// 敵への向きとの差が何度以下なら感度を下げるか
-	const float kAimAssistAngle = std::cosf(DX_PI_F / 180.0f * 5.0f);
+	// 敵への向きとの差が何度以下なら感度を下げるか					// 5度以下
+	const float kAimAssistFrictionAngle = std::cosf(DX_PI_F / 180.0f * 5.0f);
 	// 感度を何倍にするか
 	constexpr float kAimAssistSensitivity = 0.3f;
+	
+	// 敵への向きとの差が何度以下なら吸いつくか						 // 10度以下
+	const float kAimAssistMagnetismAngle = std::cosf(DX_PI_F / 180.0f * 10.0f);
+	// 吸いつくときの補正の強さ(1.0fで完全に吸いつく)
+	constexpr float kAimAssistMagnetismStrength = 0.04f;
 }
 
 void Camera::Init()
@@ -159,7 +165,7 @@ void Camera::AimFriction()
 
 	// 2つのベクトルの角度を計算
 	float dot = cameraDir.Dot(toTarget);
-	if (dot > kAimAssistAngle)
+	if (dot > kAimAssistFrictionAngle)
 	{
 		// 角度が一定以下なら感度を下げる
 		m_sensitivity *= kAimAssistSensitivity;
@@ -181,9 +187,21 @@ void Camera::AimMagnetism()
 	Vector2 toTargetXZ = Vector2(toTarget.x, toTarget.z);
 	float rotX = -atan2f(toTarget.y, toTargetXZ.Length());
 
-	// 一旦仮で向きを固定する
-	GetTransform().rot.y = rotY;
-	GetTransform().rot.x = rotX;
+	// カメラの向きのベクトルを計算
+	Vector3 cameraDir = m_cameraTargetPos - GetTransform().pos;
+	cameraDir.Normalize();
+	// 2つのベクトルの角度を計算
+	float dot = cameraDir.Dot(toTarget);
+	if (dot > kAimAssistFrictionAngle)
+	{
+		// 角度が一定以下なら吸いつく
+		Transform& transform = GetTransform();
+		float diffY = MyLib::GetAngleDiff(transform.rot.y, rotY);
+		float diffX = MyLib::GetAngleDiff(transform.rot.x, rotX);
+
+		transform.rot.y -= diffY * kAimAssistMagnetismStrength;
+		transform.rot.x -= diffX * kAimAssistMagnetismStrength;
+	}
 }
 
 void Camera::Control()
