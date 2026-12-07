@@ -91,6 +91,7 @@ void Mutant::Init()
 	animator->AddAnimation(L"Mutant|Death", 0.5f, false);
 	animator->AddAnimation(L"Mutant|DodgeBackward", 0.5f, false);
 	animator->AddAnimation(L"Mutant|Jump", 0.5f, false);
+	animator->AddAnimation(L"Mutant|AppearRoar", 0.5f, false);
 
 	auto stateMachine = GetComponent<StateMachine<Mutant>>();
 	stateMachine->ChangeState(std::make_unique<MutantStateOrbit>(*this));
