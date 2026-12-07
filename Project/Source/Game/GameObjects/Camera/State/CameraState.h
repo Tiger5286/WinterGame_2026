@@ -15,6 +15,7 @@ public:
     enum class ID
     {
         Free,
+        BossAppear,
 
         Num
     };
@@ -35,6 +36,9 @@ protected:	// ステートが使っていいカメラのメンバ
 
     float GetFov() const;
     void SetFov(float fov);
+
+    Vector3 GetCameraTargetPos() const;
+	void SetCameraTargetPos(const Vector3& pos);
 
     Vector2& GetRecoil();
 };

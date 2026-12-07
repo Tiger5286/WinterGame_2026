@@ -6,9 +6,14 @@
 #include "Utility/MyLib.h"
 #include <algorithm>
 #include <cmath>
+#include "Utility/Matrix4x4.h"
 
 namespace
 {
+	constexpr float kDefaultDist = 250.0f;
+	const Vector3 kPosOffset = Vector3(70.0f, 170.0f, 0.0f);
+	const Vector3 kAimPosOffset = Vector3(0.0f, 0.0f, 0.0f);
+
 	constexpr float kAimFov = DX_PI_F / 180 * 30;
 
 	constexpr float kSensitivity = DX_PI_F / 60;
@@ -60,6 +65,42 @@ void CameraStateFree::Update()
 	}
 
 	UpdateFov();
+
+	Transform& transform = m_owner.GetTransform();
+	// ターゲット位置を計算
+	SetCameraTargetPos(GetPlayer()->GetComponent<Transform>()->pos);
+
+	// ベクトルを回転させて位置を求める
+	Vector3 rootVec = Vector3(0, 0, -kDefaultDist);
+
+	Matrix4x4 rotYMat = Matrix4x4::GetRotY(transform.rot.y);
+	Matrix4x4 rotXMat = Matrix4x4::GetRotX(transform.rot.x);
+	Matrix4x4 transMat = Matrix4x4::GetTranslate(GetCameraTargetPos());
+
+	// 求めた位置を代入して計算
+	Matrix4x4 mat = rotXMat * rotYMat * transMat;
+	transform.pos = mat * rootVec;
+
+	// オフセットを設定
+	Vector3 offset = kPosOffset;
+	// エイムしていたら専用のオフセットを足す
+	if (GetPlayer()->IsAim())
+	{
+		offset += kAimPosOffset;
+	}
+
+	// Y位置オフセットを適用
+	Vector3 targetPos = GetCameraTargetPos();
+	targetPos.y += offset.y;
+	SetCameraTargetPos(targetPos);
+	transform.pos.y += offset.y;
+
+	// X位置オフセットを適用
+	Vector3 rightVec = Vector3::Up().Cross(GetCameraTargetPos() - transform.pos).Normalized();
+	targetPos = GetCameraTargetPos();
+	targetPos += rightVec * offset.x;
+	SetCameraTargetPos(targetPos);
+	transform.pos += rightVec * offset.x;
 }
 
 void CameraStateFree::Exit()

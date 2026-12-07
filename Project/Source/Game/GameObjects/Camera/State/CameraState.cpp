@@ -30,6 +30,16 @@ void CameraState::SetFov(float fov)
 	m_owner.m_fov = fov;
 }
 
+Vector3 CameraState::GetCameraTargetPos() const
+{
+	return m_owner.m_cameraTargetPos;
+}
+
+void CameraState::SetCameraTargetPos(const Vector3& pos)
+{
+	m_owner.m_cameraTargetPos = pos;
+}
+
 Vector2& CameraState::GetRecoil()
 {
 	return m_owner.m_recoil;

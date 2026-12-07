@@ -11,10 +11,6 @@
 
 namespace
 {
-	constexpr float kDefaultDist = 250.0f;
-	const Vector3 kPosOffset = Vector3(70.0f, 170.0f,0.0f);
-	const Vector3 kAimPosOffset = Vector3(0.0f, 0.0f, 0.0f);
-
 	constexpr float kRotXLimit = DX_PI_F / 2 - 0.01f;
 
 	// 地形に当たったとき、壁からどれだけ手前にカメラを置くか
@@ -44,6 +40,7 @@ void Camera::Init()
 void Camera::Update()
 {
 	Transform& transform = *GetComponent<Transform>();
+
 	// ステートごとの処理(向きや視野角の更新)
 	GetComponent<StateMachine<Camera>>()->Update();
 
@@ -52,37 +49,6 @@ void Camera::Update()
 	// Y軸回転が一定以上回ったらラップする
 	while (transform.rot.y > DX_PI_F * 2) transform.rot.y -= DX_PI_F * 2;
 	while (transform.rot.y < 0.0f) transform.rot.y += DX_PI_F * 2;
-
-	// ターゲット位置を計算
-	m_cameraTargetPos = m_pPlayer.lock()->GetComponent<Transform>()->pos;
-
-	// ベクトルを回転させて位置を求める
-	Vector3 rootVec = Vector3(0, 0, -kDefaultDist);
-
-	Matrix4x4 rotYMat = Matrix4x4::GetRotY(transform.rot.y);
-	Matrix4x4 rotXMat = Matrix4x4::GetRotX(transform.rot.x);
-	Matrix4x4 transMat = Matrix4x4::GetTranslate(m_cameraTargetPos);
-
-	// 求めた位置を代入して計算
-	Matrix4x4 mat = rotXMat * rotYMat * transMat;
-	transform.pos = mat * rootVec;
-
-	// オフセットを設定
-	Vector3 offset = kPosOffset;
-	// エイムしていたら専用のオフセットを足す
-	if (m_pPlayer.lock()->IsAim())
-	{
-		offset += kAimPosOffset;
-	}
-
-	// Y位置オフセットを適用
-	m_cameraTargetPos.y += offset.y;
-	transform.pos.y += offset.y;
-
-	// X位置オフセットを適用
-	Vector3 rightVec = Vector3::Up().Cross(m_cameraTargetPos - transform.pos).Normalized();
-	m_cameraTargetPos += rightVec * offset.x;
-	transform.pos += rightVec * offset.x;
 
 	// カメラと地形の当たり判定
 	// 敵などのカプセルには反応させず、地形(ポリゴン)とだけ判定する
