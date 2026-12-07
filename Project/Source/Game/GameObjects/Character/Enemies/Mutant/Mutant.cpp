@@ -18,7 +18,7 @@
 #include "State/MutantStateApproach.h"
 #include "State/MutantStateDeath.h"
 #include <string>
-#include "State/MutantStateOrbit.h"
+#include "State/MutantStateAppear.h"
 #include "Game.h"
 #include "State/MutantStateAttack.h"
 #include "State/MutantStateBackStep.h"
@@ -94,7 +94,7 @@ void Mutant::Init()
 	animator->AddAnimation(L"Mutant|AppearRoar", 0.5f, false);
 
 	auto stateMachine = GetComponent<StateMachine<Mutant>>();
-	stateMachine->ChangeState(std::make_unique<MutantStateOrbit>(*this));
+	stateMachine->ChangeState(std::make_unique<MutantStateAppear>(*this));
 
 	Hackable::Info hackableInfo;
 	hackableInfo.func = [this](Hackable::HackedData data) { OnHacked(data); };

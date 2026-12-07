@@ -17,5 +17,6 @@ public:
     ID GetID() const override { return ID::Appear; }
 
 private:
-    float m_appearTime = 0.0f;	// 登場してからの経過時間
+    float m_frame = 0.0f;	// 登場してからの経過時間
+    float m_prevFrame = 0.0f;
 };

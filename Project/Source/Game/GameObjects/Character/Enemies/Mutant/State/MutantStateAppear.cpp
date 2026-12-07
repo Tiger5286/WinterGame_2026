@@ -4,11 +4,17 @@
 #include "Components/Physics.h"
 #include "Components/State/StateMachine.h"
 #include "Components/Animator/Animator.h"
+#include "System/FadeManager.h"
+#include "System/EventManager.h"
+#include "Utility/MyLib.h"
 
 namespace
 {
-	// 登場演出の時間
-	constexpr int kAppearTime = 60;
+	// フェードインを始めるまでの時間
+	constexpr int kFadeInStartTime = 70;
+
+	// アニメーションを始めるまでの時間
+	constexpr int kAppearTime = 120;
 }
 
 MutantStateAppear::MutantStateAppear(Mutant& mutant) :
@@ -24,17 +30,33 @@ void MutantStateAppear::Enter()
 {
 	m_owner.GetComponent<Physics>()->m_accel = Vector3::Zero();
 	m_owner.GetComponent<Animator>()->Play(L"Mutant|Idle");
-	m_appearTime = 0.0f;
+	m_frame = 0.0f;
+
+	FadeManager::GetInstance().StartFadeOut();
 }
 
 void MutantStateAppear::Update()
 {
 	RotToPlayer();
-	m_appearTime += m_owner.GetTimeScale();
+	m_prevFrame = m_frame;
+	m_frame += m_owner.GetTimeScale();
 
-	// 登場演出が終わったらプレイヤーの周りをまわる
-	if (m_appearTime > kAppearTime)
+	// フェードインを始める
+	if (MyLib::CheckFrameTriggered(m_frame, m_prevFrame, kFadeInStartTime))
 	{
+		FadeManager::GetInstance().StartFadeIn();
+	}
+
+	// アニメーションを始める
+	if (MyLib::CheckFrameTriggered(m_frame, m_prevFrame, kAppearTime))
+	{
+		m_owner.GetComponent<Animator>()->Play(L"Mutant|AppearRoar");
+	}
+
+	// アニメーションが終わったら行動開始
+	if (m_owner.GetComponent<Animator>()->IsEnd() && m_frame > kAppearTime)
+	{
+		EventManager::GetInstance().CallEvent(L"BossAppearEnd");
 		m_owner.GetComponent<StateMachine<Mutant>>()->ChangeState(std::make_unique<MutantStateOrbit>(m_owner));
 		return;
 	}
