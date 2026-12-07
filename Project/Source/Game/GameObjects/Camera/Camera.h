@@ -28,7 +28,8 @@ public:
 	void SetTargetObjectPos(const std::optional<Vector3>& pos) { m_targetObjectPos = pos; }
 
 private:
-    void AimFriction();
+	void AimFriction(); // エイムアシスト(感度を下げる)
+    void AimMagnetism();    // エイムアシスト(吸いつき)
     void Control();
 
 private:

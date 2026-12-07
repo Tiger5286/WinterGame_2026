@@ -166,6 +166,26 @@ void Camera::AimFriction()
 	}
 }
 
+void Camera::AimMagnetism()
+{
+	// エイムアシストの処理
+	// ターゲットが設定されていなければ処理しない
+	if (!m_targetObjectPos) return;
+	// ターゲットの方向を計算
+	Vector3 toTarget = m_targetObjectPos.value() - GetTransform().pos;
+	toTarget.Normalize();
+
+	// 水平の向きを計算
+	float rotY = toTarget.Angle() + DX_PI_F;
+	// 上下の向きを計算
+	Vector2 toTargetXZ = Vector2(toTarget.x, toTarget.z);
+	float rotX = -atan2f(toTarget.y, toTargetXZ.Length());
+
+	// 一旦仮で向きを固定する
+	GetTransform().rot.y = rotY;
+	GetTransform().rot.x = rotX;
+}
+
 void Camera::Control()
 {
 	Transform& transform = *GetComponent<Transform>();
@@ -176,6 +196,7 @@ void Camera::Control()
 		m_sensitivity = kAimSensitivity;
 	}
 	AimFriction();
+	AimMagnetism();
 	transform.rot.y += stick.x * m_sensitivity;
 	transform.rot.x += -stick.y * m_sensitivity;
 }
