@@ -1,45 +1,32 @@
 ﻿#include "Camera.h"
 #include "Game/GameObjects/Character/Player/Player.h"
 #include "Utility/Matrix4x4.h"
-#include "System/PadInput.h"
 #include <algorithm>
 #include "Components/Transform.h"
-#include <cmath>
+#include "Components/State/StateMachine.h"
+#include "State/CameraStateFree.h"
 #include "System/ServiceLocator.h"
 #include "Game/CollisionManager.h"
 #include "EffekseerForDXLib.h"
-#include "Utility/MyLib.h"
 
 namespace
 {
-	constexpr float kAimFov = DX_PI_F / 180 * 30;
-
 	constexpr float kDefaultDist = 250.0f;
 	const Vector3 kPosOffset = Vector3(70.0f, 170.0f,0.0f);
 	const Vector3 kAimPosOffset = Vector3(0.0f, 0.0f, 0.0f);
 
-	constexpr float kSensitivity = DX_PI_F / 60;
-	constexpr float kAimSensitivity = DX_PI_F / 180;
-
 	constexpr float kRotXLimit = DX_PI_F / 2 - 0.01f;
-	constexpr float kRotXLimitAim = DX_PI_F / 4;
 
 	// 地形に当たったとき、壁からどれだけ手前にカメラを置くか
 	constexpr float kWallMargin = 30.0f;
 
 	constexpr float kNear = 20.0f;
 	constexpr float kFar = 5000.0f;
+}
 
-	// エイムアシストの数値
-	// 敵への向きとの差が何度以下なら感度を下げるか					// 5度以下
-	const float kAimAssistFrictionAngle = std::cosf(DX_PI_F / 180.0f * 5.0f);
-	// 感度を何倍にするか
-	constexpr float kAimAssistSensitivity = 0.3f;
-	
-	// 敵への向きとの差が何度以下なら吸いつくか						 // 10度以下
-	const float kAimAssistMagnetismAngle = std::cosf(DX_PI_F / 180.0f * 10.0f);
-	// 吸いつくときの補正の強さ(1.0fで完全に吸いつく)
-	constexpr float kAimAssistMagnetismStrength = 0.04f;
+Camera::Camera()
+{
+	AddComponent<StateMachine<Camera>>(*this);
 }
 
 void Camera::Init()
@@ -49,26 +36,19 @@ void Camera::Init()
 	SetCameraPositionAndTarget_UpVecY(transform.pos, m_cameraTargetPos);
 	SetupCamera_Perspective(kDefaultFov);
 	SetCameraNearFar(kNear, kFar);
-	m_sensitivity = kSensitivity;
+
+	auto stateMachine = GetComponent<StateMachine<Camera>>();
+	stateMachine->ChangeState(std::make_unique<CameraStateFree>(*this));
 }
 
 void Camera::Update()
 {
 	Transform& transform = *GetComponent<Transform>();
-	// 入力を反映
-	Control();
-	// 回転の数値を調整
-	// 反動の数値を実際の向きに反映 
-	transform.rot.x += m_recoil.x * 0.4f;
-	transform.rot.y += m_recoil.y * 0.4f;
-	m_recoil *= 0.4f;
+	// ステートごとの処理(向きや視野角の更新)
+	GetComponent<StateMachine<Camera>>()->Update();
 
-	// X軸回転の上限下限を設定
+	// X軸回転の上限下限を設定(真上・真下を越えないように)
 	transform.rot.x = std::clamp(transform.rot.x, -kRotXLimit, kRotXLimit);
-	if (m_pPlayer.lock()->IsAim())
-	{
-		transform.rot.x = std::clamp(transform.rot.x, -kRotXLimitAim, kRotXLimitAim);
-	}
 	// Y軸回転が一定以上回ったらラップする
 	while (transform.rot.y > DX_PI_F * 2) transform.rot.y -= DX_PI_F * 2;
 	while (transform.rot.y < 0.0f) transform.rot.y += DX_PI_F * 2;
@@ -122,15 +102,7 @@ void Camera::Update()
 	lightDir.y = -0.5f;
 	SetLightDirection(lightDir);
 
-	// エイム時に視野角を狭める
-	if (m_pPlayer.lock()->IsAim())
-	{
-		m_fov = std::lerp(m_fov, kAimFov, 0.15f);
-	}
-	else
-	{
-		m_fov = std::lerp(m_fov, kDefaultFov, 0.05f);
-	}
+	// 視野角を適用(値はステートで決める)
 	SetupCamera_Perspective(m_fov);
 
 	// DxLibのカメラに適用
@@ -150,71 +122,3 @@ void Camera::AddRecoil(const Vector2& recoil)
 	m_recoil += recoil;
 }
 
-void Camera::AimFriction()
-{
-	// エイムアシストの処理
-	// ターゲットが設定されていなければ処理しない
-	if (!m_targetObjectPos) return;
-
-	// ターゲットの方向を計算
-	Vector3 toTarget = m_targetObjectPos.value() - GetTransform().pos;
-	toTarget.Normalize();
-	// カメラの向きのベクトルを計算
-	Vector3 cameraDir = m_cameraTargetPos - GetTransform().pos;
-	cameraDir.Normalize();
-
-	// 2つのベクトルの角度を計算
-	float dot = cameraDir.Dot(toTarget);
-	if (dot > kAimAssistFrictionAngle)
-	{
-		// 角度が一定以下なら感度を下げる
-		m_sensitivity *= kAimAssistSensitivity;
-	}
-}
-
-void Camera::AimMagnetism()
-{
-	// エイムアシストの処理
-	// ターゲットが設定されていなければ処理しない
-	if (!m_targetObjectPos) return;
-	// ターゲットの方向を計算
-	Vector3 toTarget = m_targetObjectPos.value() - GetTransform().pos;
-	toTarget.Normalize();
-
-	// 水平の向きを計算
-	float rotY = toTarget.Angle() + DX_PI_F;
-	// 上下の向きを計算
-	Vector2 toTargetXZ = Vector2(toTarget.x, toTarget.z);
-	float rotX = -atan2f(toTarget.y, toTargetXZ.Length());
-
-	// カメラの向きのベクトルを計算
-	Vector3 cameraDir = m_cameraTargetPos - GetTransform().pos;
-	cameraDir.Normalize();
-	// 2つのベクトルの角度を計算
-	float dot = cameraDir.Dot(toTarget);
-	if (dot > kAimAssistFrictionAngle)
-	{
-		// 角度が一定以下なら吸いつく
-		Transform& transform = GetTransform();
-		float diffY = MyLib::GetAngleDiff(transform.rot.y, rotY);
-		float diffX = MyLib::GetAngleDiff(transform.rot.x, rotX);
-
-		transform.rot.y -= diffY * kAimAssistMagnetismStrength;
-		transform.rot.x -= diffX * kAimAssistMagnetismStrength;
-	}
-}
-
-void Camera::Control()
-{
-	Transform& transform = *GetComponent<Transform>();
-	Vector2 stick = PadInput::GetInstance().GetStickInput(PadInput::LR::Right);
-	m_sensitivity = kSensitivity;
-	if (m_pPlayer.lock()->IsAim())
-	{
-		m_sensitivity = kAimSensitivity;
-	}
-	AimFriction();
-	AimMagnetism();
-	transform.rot.y += stick.x * m_sensitivity;
-	transform.rot.x += -stick.y * m_sensitivity;
-}
