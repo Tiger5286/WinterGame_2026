@@ -6,13 +6,13 @@
 
 namespace
 {
-	constexpr float kMaxMoveSpeed = 1.0f;
+	constexpr float kMaxMoveSpeed = 4.0f;
 
 	// この距離より離れたら周回をやめて接近する
 	constexpr float kChangeApproachDist = 600.0f;
 
 	constexpr float kOrbitDistance = 300.0f;	// 維持したい距離
-	constexpr float kOrbitSpeed = 0.8f;			// 横移動の速度
+	constexpr float kOrbitSpeed = 2.0f;			// 横移動の速度
 	constexpr float kDistanceGain = 0.05f;		// 距離を戻す強さ
 	constexpr float kMaxCorrectSpeed = 0.5f;	// 距離補正の最高速度
 	constexpr float kVelocityGain = 0.2f;		// 目標速度へ近づく強さ
@@ -33,7 +33,7 @@ void MutantStateOrbit::Enter()
 {
 	m_owner.GetComponent<Physics>()->SetMaxSpeed(kMaxMoveSpeed);
 	// 横歩きのアニメーションがないため仮で前歩きを使う
-	m_owner.GetComponent<Animator>()->Play(L"Mutant|WalkForward");
+	m_owner.GetComponent<Animator>()->Play(L"Mutant|WalkRight");
 	m_orbitCooltime = kOrbitCoolTime;
 }
 
@@ -62,7 +62,7 @@ void MutantStateOrbit::Update()
 	const Vector3 toPlayer = toPlayerXZ / distance;
 
 	// 周回方向
-	const Vector3 tangent = toPlayer.Cross(Vector3::Up());
+	const Vector3 tangent = -toPlayer.Cross(Vector3::Up());
 
 	// 遠ければプレイヤーへ、近ければ離れる方向へ補正する
 	float correctSpeed = (distance - kOrbitDistance) * kDistanceGain;

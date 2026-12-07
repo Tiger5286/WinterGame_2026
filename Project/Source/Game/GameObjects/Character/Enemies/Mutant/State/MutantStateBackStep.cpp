@@ -5,6 +5,7 @@
 #include "MutantStateOrbit.h"
 #include "MutantStateMissile.h"
 #include "Components/Transform.h"
+#include "Components/Animator/Animator.h"
 
 namespace
 {
@@ -30,6 +31,7 @@ void MutantStateBackStep::Enter()
 	Vector3 toPlayerXZ = GetToPlayerXZ();
 	m_backStepDir = -toPlayerXZ.Normalized();
 	m_owner.GetComponent<Physics>()->SetMaxSpeed(kBackStepMaxSpeed);
+	m_owner.GetComponent<Animator>()->Play(L"Mutant|DodgeBackward");
 }
 
 void MutantStateBackStep::Update()

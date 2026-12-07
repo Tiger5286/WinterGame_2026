@@ -7,7 +7,7 @@
 
 namespace
 {
-	constexpr float kMaxMoveSpeed = 2.0f;
+	constexpr float kMaxMoveSpeed = 3.0f;
 
 	// 接近する最大時間
 	// これを超えると別の攻撃行動に移る

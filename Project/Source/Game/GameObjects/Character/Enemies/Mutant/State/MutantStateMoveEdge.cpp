@@ -6,6 +6,7 @@
 #include "../Mutant.h"
 #include "MutantStateCharge.h"
 #include "Components/State/StateMachine.h"
+#include "Components/Animator/Animator.h"
 
 namespace
 {
@@ -47,6 +48,8 @@ void MutantStateMoveEdge::Enter()
 	m_moveVec = (targetPos - currentPos) / kMoveEdgeFrame;
 
 	m_owner.GetComponent<Physics>()->m_vel.y = kJumpPower; // ジャンプみたいな動きさせる
+
+	m_owner.GetComponent<Animator>()->Play(L"Mutant|Jump");
 }
 
 void MutantStateMoveEdge::Update()
