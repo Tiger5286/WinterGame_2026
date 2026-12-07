@@ -57,6 +57,7 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateCharge.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateMissile.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateOrbit.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateAppear.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateBackStep.cpp" />
     <ClCompile Include="Source\Scenes\SceneResult.cpp" />
     <ClCompile Include="Source\Scenes\SceneTitle.cpp" />
@@ -167,6 +168,7 @@
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateCharge.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateMissile.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateOrbit.h" />
+    <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateAppear.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Mutant\State\MutantStateBackStep.h" />
     <ClInclude Include="Source\Scenes\SceneResult.h" />
     <ClInclude Include="Source\Scenes\SceneTitle.h" />

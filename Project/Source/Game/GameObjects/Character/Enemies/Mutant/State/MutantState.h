@@ -27,6 +27,7 @@ public:
         Orbit,
         BackStep,
         MoveEdge,
+        Appear,
 
         Num
     };
