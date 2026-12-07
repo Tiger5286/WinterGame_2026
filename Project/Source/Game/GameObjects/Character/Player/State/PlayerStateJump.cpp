@@ -53,7 +53,7 @@ void PlayerStateJump::Update()
 	}
 
 	// ジャンプボタンを押してもホバーに遷移
-	if (PadInput::GetInstance().IsPressed(XINPUT_BUTTON_A))
+	if (IsPressedButton(XINPUT_BUTTON_A))
 	{
 		if (m_owner.GetComponent<Physics>()->m_vel.y < 0.5f)
 		{
@@ -62,7 +62,7 @@ void PlayerStateJump::Update()
 	}
 
 	// RBで回避
-	if (PadInput::GetInstance().IsTriggerd(XINPUT_BUTTON_RIGHT_SHOULDER))
+	if (IsTriggeredButton(XINPUT_BUTTON_RIGHT_SHOULDER))
 	{
 		if (ChangeStateDodge()) return;
 	}

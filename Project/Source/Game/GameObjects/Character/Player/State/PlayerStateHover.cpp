@@ -27,8 +27,6 @@ void PlayerStateHover::Enter()
 
 void PlayerStateHover::Update()
 {
-	auto& input = PadInput::GetInstance();
-
 	// 移動できるようにする
 	UpdateMove(kHoverAccel, kMaxHoverSpeed);
 
@@ -48,7 +46,7 @@ void PlayerStateHover::Update()
 		if (IsAim())
 		{
 			// 移動していたらMove, そうでなければIdleに遷移する
-			if (input.GetStickInput(PadInput::LR::Left).SquaredLength() > 0.0f)
+			if (GetMoveInput().SquaredLength() > 0.0f)
 			{
 				m_owner.GetComponent<StateMachine<Player>>()->ChangeState(std::make_unique<PlayerStateMove>(m_owner));
 				return;
@@ -67,7 +65,7 @@ void PlayerStateHover::Update()
 	}
 
 	// エイムしている、もしくはジャンプボタンを押している間はホバリングする
-	if (IsAim() || input.IsPressed(XINPUT_BUTTON_A))
+	if (IsAim() || IsPressedButton(XINPUT_BUTTON_A))
 	{
 		KeepVelY();
 	}
@@ -78,7 +76,7 @@ void PlayerStateHover::Update()
 	}
 
 	// RBで回避
-	if (PadInput::GetInstance().IsTriggerd(XINPUT_BUTTON_RIGHT_SHOULDER))
+	if (IsTriggeredButton(XINPUT_BUTTON_RIGHT_SHOULDER))
 	{
 		if (ChangeStateDodge()) return;
 	}

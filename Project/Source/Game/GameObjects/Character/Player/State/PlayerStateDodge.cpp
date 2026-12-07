@@ -31,7 +31,7 @@ void PlayerStateDodge::Enter()
 {
 	UseThruster(50.0f);
 
-	Vector2 stick = PadInput::GetInstance().GetStickInput(PadInput::LR::Left);
+	Vector2 stick = GetMoveInput();
 	if (stick.SquaredLength() > 0.0f)
 	{
 		Vector3 dir = Vector3(stick.x, 0.0f, stick.y);
@@ -55,8 +55,6 @@ void PlayerStateDodge::Enter()
 
 void PlayerStateDodge::Update()
 {
-	auto& input = PadInput::GetInstance();
-
 	m_frame += m_owner.GetTimeScale();
 	auto physics = m_owner.GetComponent<Physics>();
 	if (m_frame < 5)
@@ -79,7 +77,8 @@ void PlayerStateDodge::Update()
 		}
 		else
 		{
-			if (input.IsPressed(XINPUT_BUTTON_A) || input.IsPressedTrigger(PadInput::LR::Left))
+			// LT(エイム)はUpdateAimで操作可否を見ているのでIsAimで判定する
+			if (IsPressedButton(XINPUT_BUTTON_A) || IsAim())
 			{
 				if (ChangeStateHover()) return;
 			}

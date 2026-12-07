@@ -42,10 +42,28 @@ bool PlayerState::IsAim() const
 	return m_owner.m_isAim;
 }
 
+Vector2 PlayerState::GetMoveInput() const
+{
+	if (!m_owner.m_isCanControl) return Vector2();
+	return PadInput::GetInstance().GetStickInput(PadInput::LR::Left);
+}
+
+bool PlayerState::IsPressedButton(int xInput) const
+{
+	if (!m_owner.m_isCanControl) return false;
+	return PadInput::GetInstance().IsPressed(xInput);
+}
+
+bool PlayerState::IsTriggeredButton(int xInput) const
+{
+	if (!m_owner.m_isCanControl) return false;
+	return PadInput::GetInstance().IsTriggerd(xInput);
+}
+
 void PlayerState::UpdateMove(float accel, float maxSpeed)
 {
 	auto physics = m_owner.GetComponent<Physics>();
-	const Vector2 stick = PadInput::GetInstance().GetStickInput(PadInput::LR::Left);
+	const Vector2 stick = GetMoveInput();
 
 	// カメラの向きを基準に入力方向をワールド座標へ変換する。
 	const Matrix4x4 cameraRot = Matrix4x4::GetRotY(GetCameraAngleY());

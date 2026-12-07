@@ -22,23 +22,22 @@ void PlayerStateIdle::Enter()
 
 void PlayerStateIdle::Update()
 {
-	auto& pad = PadInput::GetInstance();
 	auto stateMachine = m_owner.GetComponent<StateMachine<Player>>();
 	// スティック入力があったらmove
-	Vector2 stick = pad.GetStickInput(PadInput::LR::Left);
+	Vector2 stick = GetMoveInput();
 	if (stick.SquaredLength() > 0.0f)
 	{
 		stateMachine->ChangeState(std::make_unique<PlayerStateMove>(m_owner));
 		return;
 	}
 	// ジャンプボタンを押したらジャンプ
-	if (pad.IsTriggerd(XINPUT_BUTTON_A) && !IsAim())
+	if (IsTriggeredButton(XINPUT_BUTTON_A) && !IsAim())
 	{
 		stateMachine->ChangeState(std::make_unique<PlayerStateJump>(m_owner));
 		return;
 	}
 	// RBで回避
-	if (pad.IsTriggerd(XINPUT_BUTTON_RIGHT_SHOULDER))
+	if (IsTriggeredButton(XINPUT_BUTTON_RIGHT_SHOULDER))
 	{
 		if (ChangeStateDodge()) return;
 	}

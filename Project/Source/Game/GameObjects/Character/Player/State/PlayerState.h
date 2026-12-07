@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Components/State/State.h"
+#include "Utility/Vector2.h"
 
 class Player;
 
@@ -61,6 +62,11 @@ protected:	// ステートが使っていいプレイヤーのメンバ
 	void SetIsRun(bool isRun);
 
 	bool IsAim() const;
+
+	// 操作入力(プレイヤーが操作できないときは入力なしとして扱う)
+	Vector2 GetMoveInput() const;
+	bool IsPressedButton(int xInput) const;
+	bool IsTriggeredButton(int xInput) const;
 
 	// State共通で使う処理
 	void UpdateMove(float accel, float maxSpeed);

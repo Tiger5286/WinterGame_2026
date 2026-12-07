@@ -23,8 +23,7 @@ void PlayerStateMove::Enter()
 void PlayerStateMove::Update()
 {
 	auto physics = m_owner.GetComponent<Physics>();
-	auto& input = PadInput::GetInstance();
-	Vector2 stick = input.GetStickInput(PadInput::LR::Left);
+	Vector2 stick = GetMoveInput();
 	// スティック入力があるかどうか
 	bool isInputStick = stick.SquaredLength() > 0.0f;
 	// 水平の速度が遅いかどうか
@@ -41,7 +40,7 @@ void PlayerStateMove::Update()
 	}
 
 	// ジャンプボタンを押したらジャンプ
-	if (input.IsTriggerd(XINPUT_BUTTON_A) && !IsAim())
+	if (IsTriggeredButton(XINPUT_BUTTON_A) && !IsAim())
 	{
 		physics->m_accel.x = 0.0f;
 		physics->m_accel.z = 0.0f;
@@ -57,13 +56,13 @@ void PlayerStateMove::Update()
 	}
 
 	// 右スティック押し込みでダッシュ切り替え
-	if (input.IsTriggerd(XINPUT_BUTTON_LEFT_THUMB))
+	if (IsTriggeredButton(XINPUT_BUTTON_LEFT_THUMB))
 	{
 		SetIsRun(!IsRun());
 	}
 
 	// RBで回避
-	if (input.IsTriggerd(XINPUT_BUTTON_RIGHT_SHOULDER))
+	if (IsTriggeredButton(XINPUT_BUTTON_RIGHT_SHOULDER))
 	{
 		if (ChangeStateDodge()) return;
 	}

@@ -39,13 +39,13 @@ void PlayerStateFall::Update()
 	}
 
 	// エイムしている、もしくはジャンプボタンが押されている場合はホバーする
-	if (IsAim() || PadInput::GetInstance().IsPressed(XINPUT_BUTTON_A))
+	if (IsAim() || IsPressedButton(XINPUT_BUTTON_A))
 	{
 		if (ChangeStateHover()) return;
 	}
 
 	// RBで回避
-	if (PadInput::GetInstance().IsTriggerd(XINPUT_BUTTON_RIGHT_SHOULDER))
+	if (IsTriggeredButton(XINPUT_BUTTON_RIGHT_SHOULDER))
 	{
 		if (ChangeStateDodge()) return;
 	}

@@ -28,6 +28,7 @@
 #include "System/KeyboardInput.h"
 #include "Game/GameObjects/MiniDrone.h"
 #include "System/EffectManager.h"
+#include "System/EventManager.h"
 
 namespace
 {
@@ -134,6 +135,8 @@ void Player::Init()
 
 	m_pDrone = std::make_shared<MiniDrone>(std::static_pointer_cast<Player>(shared_from_this()), m_pHackingManager.lock());
 	m_pGameObjectManager.lock()->Add(m_pDrone);
+
+	EventManager::GetInstance().Register(L"BossAreaEnter", [this]() {OnEnterBossArea(); }, shared_from_this());
 }
 
 void Player::Update()
@@ -659,6 +662,8 @@ bool Player::ChangeStateHover()
 
 bool Player::CanAction()
 {
+	// 操作できない間は行動できない
+	if (!m_isCanControl) return false;
 	auto state = GetComponent<StateMachine<Player>>()->GetState<PlayerState>();
 	if (!state) return true;
 	const PlayerState::ID stateID = state->GetID();
@@ -713,6 +718,11 @@ std::shared_ptr<GameObject> Player::FindNearestVisibleHackable(Vector2& screenPo
 	}
 
 	return nearestHackable;
+}
+
+void Player::OnEnterBossArea()
+{
+	m_isCanControl = false;
 }
 
 bool Player::AddSpecialNode(SpecialNodes::Type type, int count)

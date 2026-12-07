@@ -132,9 +132,12 @@ private:	// プレイヤーだけが使う関数
 	bool ChangeStateDodge();
 	bool ChangeStateHover();
 
-	// エイム・射撃・ハッキングができる状態か(被弾中・死亡中はできない)
+	// エイム・射撃・ハッキングができる状態か(操作不可・被弾中・死亡中はできない)
 	bool CanAction();
 	std::shared_ptr<GameObject> FindNearestVisibleHackable(Vector2& screenPos);
+
+	// ボス部屋に入った時に呼ばれる関数
+	void OnEnterBossArea();
 
 private:
     std::unique_ptr<Model> m_pModel;
@@ -180,6 +183,8 @@ private:
 	std::deque<HaveSpecialNode> m_specialNodes;
 
 	std::shared_ptr<MiniDrone> m_pDrone = nullptr;
+
+	bool m_isCanControl = true;
 
 	// プレイヤーのステートがプレイヤーの状態を変更したいときもあるためfriend
 	// PlayerStateがPlayerのどのメンバを使っていいか判定する

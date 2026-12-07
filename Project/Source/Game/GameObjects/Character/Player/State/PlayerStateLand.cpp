@@ -37,7 +37,7 @@ void PlayerStateLand::Update()
 	}
 	UpdateMove(accel, maxSpeed);
 
-	const bool isInputStick = PadInput::GetInstance().GetStickInput(PadInput::LR::Left).SquaredLength() > 0.0f;
+	const bool isInputStick = GetMoveInput().SquaredLength() > 0.0f;
 
 	// エイムしていたらLandステートを終わる
 	if (IsAim())
@@ -55,7 +55,7 @@ void PlayerStateLand::Update()
 	}
 
 	// ジャンプボタンを押したらジャンプする
-	if (PadInput::GetInstance().IsTriggerd(XINPUT_BUTTON_A))
+	if (IsTriggeredButton(XINPUT_BUTTON_A))
 	{
 		m_owner.GetComponent<StateMachine<Player>>()->ChangeState(std::make_unique<PlayerStateJump>(m_owner));
 		return;
