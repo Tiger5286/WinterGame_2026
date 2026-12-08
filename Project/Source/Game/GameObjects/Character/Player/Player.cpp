@@ -137,6 +137,7 @@ void Player::Init()
 	m_pGameObjectManager.lock()->Add(m_pDrone);
 
 	EventManager::GetInstance().Register(L"BossAreaEnter", [this]() {OnEnterBossArea(); }, shared_from_this());
+	EventManager::GetInstance().Register(L"BossAppearEnd", [this]() {m_isCanControl = true; }, shared_from_this());
 }
 
 void Player::Update()

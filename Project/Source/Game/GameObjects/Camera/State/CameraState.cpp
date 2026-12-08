@@ -40,6 +40,15 @@ void CameraState::SetCameraTargetPos(const Vector3& pos)
 	m_owner.m_cameraTargetPos = pos;
 }
 
+Vector3 CameraState::GetBossAppearPos() const
+{
+	return m_owner.m_bossAppearPos;
+}
+
+Vector3 CameraState::GetBossAppearTarget() const
+{
+	return m_owner.m_bossAppearTarget;
+}
 Vector2& CameraState::GetRecoil()
 {
 	return m_owner.m_recoil;

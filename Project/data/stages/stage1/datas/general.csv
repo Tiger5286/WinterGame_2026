@@ -2,3 +2,7 @@
 PlayerPos,0,100,0
 #PlayerRot(degree),y,,
 PlayerRot,180,,
+#BossAppearCameraPos,x,y,z
+BossAppearCameraPos,6350,500,250
+#BossAppearCameraTargetPos,x,y,z
+BossAppearCameraTargetPos,7500,400,250

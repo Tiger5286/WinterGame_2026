@@ -27,15 +27,22 @@ public:
 
 	void SetTargetObjectPos(const std::optional<Vector3>& pos) { m_targetObjectPos = pos; }
 
+	void SetBossAppearPos(const Vector3& pos) { m_bossAppearPos = pos; }
+	void SetBossAppearTarget(const Vector3& target) { m_bossAppearTarget = target; }
+
 private:
     float m_fov = kDefaultFov;
-    Vector3 m_cameraTargetPos = Vector3::Zero();
+    Vector3 m_cameraTargetPos = Vector3::Zero();    // カメラの注視点座標
     std::weak_ptr<Player> m_pPlayer;
 
     Vector2 m_recoil;
 
 	// 狙っているオブジェクトの位置(無ければnullopt)(エイムアシスト処理に使う)
 	std::optional<Vector3> m_targetObjectPos = std::nullopt;
+
+    // ボス登場演出に使う位置、向き
+	Vector3 m_bossAppearPos = Vector3::Zero();
+	Vector3 m_bossAppearTarget = Vector3::Zero();
 
     friend class CameraState;
 };

@@ -5,9 +5,11 @@
 #include "Components/Transform.h"
 #include "Components/State/StateMachine.h"
 #include "State/CameraStateFree.h"
+#include "State/CameraStateBossAppear.h"
 #include "System/ServiceLocator.h"
 #include "Game/CollisionManager.h"
 #include "EffekseerForDXLib.h"
+#include "System/EventManager.h"
 
 namespace
 {
@@ -35,6 +37,16 @@ void Camera::Init()
 
 	auto stateMachine = GetComponent<StateMachine<Camera>>();
 	stateMachine->ChangeState(std::make_unique<CameraStateFree>(*this));
+
+	auto& eventManager = EventManager::GetInstance();
+
+	eventManager.Register(L"BossAreaEnter", [this]() {
+		GetComponent<StateMachine<Camera>>()->ChangeState(std::make_unique<CameraStateBossAppear>(*this,m_bossAppearPos,m_bossAppearTarget));
+		}, shared_from_this());
+
+	eventManager.Register(L"BossAppearEnd", [this]() {
+		GetComponent<StateMachine<Camera>>()->ChangeState(std::make_unique<CameraStateFree>(*this));
+		}, shared_from_this());
 }
 
 void Camera::Update()

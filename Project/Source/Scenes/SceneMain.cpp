@@ -218,6 +218,16 @@ void SceneMain::InitGeneral()
 			// プレイヤーを背中側から見るためにカメラの向きは180度回す
 			m_pCamera->GetComponent<Transform>()->rot.y = DX_PI_F + rot;
 		}
+		else if (row[0] == L"BossAppearCameraPos")
+		{
+			Vector3 pos = MyLib::ReadVector3(row, 1);
+			m_pCamera->SetBossAppearPos(pos);
+		}
+		else if (row[0] == L"BossAppearCameraTargetPos")
+		{
+			Vector3 target = MyLib::ReadVector3(row, 1);
+			m_pCamera->SetBossAppearTarget(target);
+		}
 		else
 		{
 			assert(false && "SceneMain::InitGeneral() : general.csvの書き方が正しくありません");

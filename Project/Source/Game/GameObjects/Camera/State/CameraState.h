@@ -40,5 +40,8 @@ protected:	// ステートが使っていいカメラのメンバ
     Vector3 GetCameraTargetPos() const;
 	void SetCameraTargetPos(const Vector3& pos);
 
+    Vector3 GetBossAppearPos() const;
+    Vector3 GetBossAppearTarget() const;
+
     Vector2& GetRecoil();
 };

@@ -15,4 +15,7 @@ public:
 
     ID GetID() const override { return ID::BossAppear; }
 
+private:
+    float m_frame = 0.0f;
+    float m_prevFrame = 0.0f;
 };
