@@ -58,7 +58,7 @@ void SceneStageSelect::Update()
 
 void SceneStageSelect::Draw()
 {
-#ifdef _DEBUG
+//#ifdef _DEBUG
 	DrawString(0, 0, L"SceneStageSelect", 0xffffff);
 	DrawString(0, 16, L"AボタンでSceneMain BボタンでSceneTitle",0xffffff);
 
@@ -75,5 +75,5 @@ void SceneStageSelect::Draw()
 		std::wstring str = L"stage" + std::to_wstring(i + 1);
 		DrawFormatString(x, y, color, L"%s", str.c_str());
 	}
-#endif
+//#endif
 }

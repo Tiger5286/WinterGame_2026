@@ -29,7 +29,7 @@ void SceneResult::Update()
 
 void SceneResult::Draw()
 {
-#ifdef _DEBUG
+//#ifdef _DEBUG
 	DrawString(0, 0, L"SceneResult", 0xffffff);
 	DrawString(0, 16, L"AボタンでSceneStageSelect", 0xffffff);
 	if (m_isClear)
@@ -40,5 +40,5 @@ void SceneResult::Draw()
 	{
 		DrawString(0, 32, L"ゲームオーバーした", 0xffffff);
 	}
-#endif
+//#endif
 }

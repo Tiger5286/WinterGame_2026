@@ -47,8 +47,8 @@ void SceneLoad::Update()
 void SceneLoad::Draw()
 {
 	int loadNum = GetASyncLoadNum();
-#ifdef _DEBUG
+//#ifdef _DEBUG
 	DrawString(0, 0, L"SceneLoad", 0xffffff);
 	DrawFormatString(0, 16, 0xffffff, L"%d / %d", m_firstLoadNum - loadNum, m_firstLoadNum);
-#endif
+//#endif
 }
