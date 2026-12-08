@@ -19,6 +19,7 @@ namespace
 	constexpr float kSensitivity = DX_PI_F / 60;
 	constexpr float kAimSensitivity = DX_PI_F / 180;
 
+	constexpr float kRotXLimit = DX_PI_F / 2 - 0.01f;
 	constexpr float kRotXLimitAim = DX_PI_F / 4;
 
 	// 反動を向きに反映する割合と、毎フレームの減衰率
@@ -57,16 +58,19 @@ void CameraStateFree::Update()
 	// 反動の数値を実際の向きに反映
 	ApplyRecoil();
 
+	Transform& transform = m_owner.GetTransform();
 	// エイム中は上下の向きをさらに制限する
 	if (GetPlayer()->IsAim())
 	{
-		Transform& transform = m_owner.GetTransform();
 		transform.rot.x = std::clamp(transform.rot.x, -kRotXLimitAim, kRotXLimitAim);
+	}
+	else	// エイムしていないときは通常の制限
+	{
+		transform.rot.x = std::clamp(transform.rot.x, -kRotXLimit, kRotXLimit);
 	}
 
 	UpdateFov();
 
-	Transform& transform = m_owner.GetTransform();
 	// ターゲット位置を計算
 	SetCameraTargetPos(GetPlayer()->GetComponent<Transform>()->pos);
 
