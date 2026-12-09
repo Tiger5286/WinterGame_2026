@@ -228,6 +228,17 @@ void SceneMain::InitGeneral()
 			Vector3 target = MyLib::ReadVector3(row, 1);
 			m_pCamera->SetBossAppearTarget(target);
 		}
+		else if (row[0] == L"BossDefeatedCameraPos")
+		{
+			Vector3 pos = MyLib::ReadVector3(row, 1);
+			m_pCamera->SetBossDefeatPos(pos);
+		}
+		else if (row[0] == L"BossDefeatedCameraRot")
+		{
+			float rotY = std::stof(row[1]);
+			rotY = MyLib::DegreeToRadian(rotY);
+			m_pCamera->SetBossDefeatRotY(rotY);
+		}
 		else
 		{
 			assert(false && "SceneMain::InitGeneral() : general.csvの書き方が正しくありません");

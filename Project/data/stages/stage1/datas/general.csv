@@ -3,6 +3,10 @@ PlayerPos,0,100,0
 #PlayerRot(degree),y,,
 PlayerRot,180,,
 #BossAppearCameraPos,x,y,z
-BossAppearCameraPos,6350,500,250
+BossAppearCameraPos,6650,400,250
 #BossAppearCameraTargetPos,x,y,z
-BossAppearCameraTargetPos,7500,400,250
+BossAppearCameraTargetPos,7500,300,250
+#BossDefeatedCameraPos,x,y,z
+BossDefeatedCameraPos,6750,400,250
+#BossDefeatedCameraRot(degree),y,,
+BossDefeatedCameraRot,90,,

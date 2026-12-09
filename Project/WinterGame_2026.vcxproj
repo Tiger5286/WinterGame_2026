@@ -106,6 +106,7 @@
     <ClCompile Include="Source\Game\GameObjects\Camera\State\CameraState.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Camera\State\CameraStateFree.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Camera\State\CameraStateBossAppear.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Camera\State\CameraStateBossDefeat.cpp" />
     <ClCompile Include="Source\System\PadInput.cpp" />
     <ClCompile Include="Source\Game\GameObjects\GameObject.cpp" />
     <ClCompile Include="Source\Scenes\SceneMain.cpp" />
@@ -224,6 +225,7 @@
     <ClInclude Include="Source\Game\GameObjects\Camera\State\CameraState.h" />
     <ClInclude Include="Source\Game\GameObjects\Camera\State\CameraStateFree.h" />
     <ClInclude Include="Source\Game\GameObjects\Camera\State\CameraStateBossAppear.h" />
+    <ClInclude Include="Source\Game\GameObjects\Camera\State\CameraStateBossDefeat.h" />
     <ClInclude Include="Source\System\PadInput.h" />
     <ClInclude Include="Source\Components\Component.h" />
     <ClInclude Include="Source\Game\GameObjects\GameObject.h" />

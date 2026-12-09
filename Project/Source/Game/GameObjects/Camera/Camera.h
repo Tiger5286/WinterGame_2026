@@ -29,6 +29,8 @@ public:
 
 	void SetBossAppearPos(const Vector3& pos) { m_bossAppearPos = pos; }
 	void SetBossAppearTarget(const Vector3& target) { m_bossAppearTarget = target; }
+	void SetBossDefeatPos(const Vector3& pos) { m_bossDefeatPos = pos; }
+	void SetBossDefeatRotY(float rotY) { m_bossDefeatRotY = rotY; }
 
 private:
     float m_fov = kDefaultFov;
@@ -43,7 +45,9 @@ private:
     // ボス登場演出に使う位置、向き
 	Vector3 m_bossAppearPos = Vector3::Zero();
 	Vector3 m_bossAppearTarget = Vector3::Zero();
-
+    // ボス撃破演出に使う位置
+	Vector3 m_bossDefeatPos = Vector3::Zero();
+    float m_bossDefeatRotY = 0.0f;
     friend class CameraState;
 };
 

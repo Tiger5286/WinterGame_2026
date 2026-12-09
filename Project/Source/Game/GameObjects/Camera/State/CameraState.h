@@ -16,6 +16,7 @@ public:
     {
         Free,
         BossAppear,
+        BossDefeat,
 
         Num
     };

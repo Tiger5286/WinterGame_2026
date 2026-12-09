@@ -28,6 +28,8 @@
 #include <vector>
 #include <unordered_map>
 #include <functional>
+#include "System/KeyboardInput.h"
+#include "System/EventManager.h"
 
 namespace
 {
@@ -125,6 +127,15 @@ void Mutant::Update()
 {
 	const float ts = GetTimeScale();
 
+#ifdef _DEBUG
+	// Kキーで即死させる(死亡中は何もしない)
+	if (KeyboardInput::GetInstance().IsTriggerd(KEY_INPUT_K) && !IsDying())
+	{
+		m_hp = 0;
+		Death();
+	}
+#endif
+
 	GetComponent<StateMachine<Mutant>>()->Update();
 
 	// 死亡中はコライダーが無効で床と押し戻しされないため、物理を止める
@@ -163,6 +174,19 @@ void Mutant::Draw()
 #ifdef _DEBUG
 	GetComponent<CapsuleCollider>()->Draw();
 	GetComponent<Hitbox>()->Draw();
+
+	// 頭上に操作説明を表示する
+	if (!IsDying())
+	{
+		const Vector3 screenPos = Vector3::FromDxLib(ConvWorldPosToScreenPos(GetComponent<Transform>()->pos + kHPUIOffset));
+		// zが0~1の範囲外ならカメラの後ろなので表示しない
+		if (screenPos.z > 0.0f && screenPos.z < 1.0f)
+		{
+			const wchar_t* text = L"Kキーで死ぬ";
+			const int width = GetDrawStringWidth(text, static_cast<int>(wcslen(text)));
+			DrawString(static_cast<int>(screenPos.x) - width / 2, static_cast<int>(screenPos.y) - 32, text, 0xff0000);
+		}
+	}
 #endif
 }
 
@@ -173,6 +197,9 @@ bool Mutant::IsDying()
 
 void Mutant::Death()
 {
+	EventManager::GetInstance().CallEvent(L"BossDeath");
+	GetTransform().pos = kStageCenterPos;	// 演出用に位置を固定する
+	GetTransform().rot.y = DX_PI_F / 2;	// 演出用に向きを固定する
 	GetComponent<StateMachine<Mutant>>()->ChangeState(std::make_unique<MutantStateDeath>(*this));
 }
 

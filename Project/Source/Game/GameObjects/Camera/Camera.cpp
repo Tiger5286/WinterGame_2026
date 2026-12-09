@@ -6,6 +6,7 @@
 #include "Components/State/StateMachine.h"
 #include "State/CameraStateFree.h"
 #include "State/CameraStateBossAppear.h"
+#include "State/CameraStateBossDefeat.h"
 #include "System/ServiceLocator.h"
 #include "Game/CollisionManager.h"
 #include "EffekseerForDXLib.h"
@@ -46,6 +47,10 @@ void Camera::Init()
 
 	eventManager.Register(L"BossAppearEnd", [this]() {
 		GetComponent<StateMachine<Camera>>()->ChangeState(std::make_unique<CameraStateFree>(*this));
+		}, shared_from_this());
+
+	eventManager.Register(L"BossDeath", [this]() {
+		GetComponent<StateMachine<Camera>>()->ChangeState(std::make_unique<CameraStateBossDefeat>(*this, m_bossDefeatPos, m_bossDefeatRotY));
 		}, shared_from_this());
 }
 
