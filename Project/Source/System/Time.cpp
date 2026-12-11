@@ -39,6 +39,8 @@ void Time::SetTimeScale(float timeScale)
 		timeScale = 0.0f;
 	}
 	m_timeScale = timeScale;
+	m_targetTimeScale = timeScale;
+	m_isChangeSmooth = false;
 }
 
 void Time::SetTimeScaleSmooth(float changeTimeScale, float targetTimeScale, float lerpT, int keepFrame)

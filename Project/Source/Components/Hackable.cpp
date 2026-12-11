@@ -186,8 +186,8 @@ std::optional<Hackable::HackedData> Hackable::UpdateHacking()
 		data.specials = specials;
 
 		// ハッキング発動
-		m_info.func(data);
 		Time::GetInstance().SetTimeScaleSmooth(0.25f, 1.0f, 0.1f, 30);
+		m_info.func(data);
 
 		// ハッキングが持続する時間を求める
 		if (openNum > 0)
