@@ -134,6 +134,11 @@ void Mutant::Update()
 		m_hp = 0;
 		Death();
 	}
+	// LキーでHPを1にする(死亡中は何もしない)
+	if (KeyboardInput::GetInstance().IsTriggerd(KEY_INPUT_L) && !IsDying())
+	{
+		m_hp = 1;
+	}
 #endif
 
 	GetComponent<StateMachine<Mutant>>()->Update();
@@ -182,7 +187,7 @@ void Mutant::Draw()
 		// zが0~1の範囲外ならカメラの後ろなので表示しない
 		if (screenPos.z > 0.0f && screenPos.z < 1.0f)
 		{
-			const wchar_t* text = L"Kキーで死ぬ";
+			const wchar_t* text = L"Kキーで死ぬ / LキーでHP1";
 			const int width = GetDrawStringWidth(text, static_cast<int>(wcslen(text)));
 			DrawString(static_cast<int>(screenPos.x) - width / 2, static_cast<int>(screenPos.y) - 32, text, 0xff0000);
 		}
