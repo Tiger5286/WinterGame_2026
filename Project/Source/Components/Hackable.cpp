@@ -23,10 +23,6 @@ namespace
 	constexpr int kMaxDamage = 100;
 	// 最低ダメージ
 	constexpr int kMinDamage = 20;
-
-	// ボードの左上座標と全体サイズ
-	const Vector2Int kLeftTopPos = { 800, 200 };
-	const Vector2Int kBoardSizePixel = { 350, 350 };
 }
 
 Hackable::Hackable()
@@ -146,14 +142,20 @@ void Hackable::Update(float timeScale)
 
 std::optional<Hackable::HackedData> Hackable::UpdateHacking()
 {
+	// 移動前後の経路の長さで、進んだか戻ったかを判定する(描画の演出用)
+	const size_t prevPathNum = m_pos.size();
 	Move();
+	if (m_pos.size() > prevPathNum) m_event = BoardEvent::Move;
+	else if (m_pos.size() < prevPathNum) m_event = BoardEvent::Back;
 
 	// 赤マスを踏んだら開始位置からやり直し
 	const Vector2Int& nowPos = m_pos.back();
 	if (m_board[nowPos.y][nowPos.x].type == NodeType::Red)
 	{
+		m_hitRedPos = nowPos;
 		m_pos.resize(1);
 		m_pos.back() = m_boardData.startPos;
+		m_event = BoardEvent::HitRed;
 		return std::nullopt;
 	}
 	// ゴール時の処理
@@ -201,87 +203,29 @@ std::optional<Hackable::HackedData> Hackable::UpdateHacking()
 		m_hackFrame = std::clamp(m_hackFrame, 0.0f, static_cast<float>(kMaxHackingFrame));
 		// 盤面を初期状態に戻す
 		Init();
+		m_event = BoardEvent::Goal;
 		return data;
 	}
 	return std::nullopt;
 }
 
-void Hackable::Draw()
+Hackable::BoardView Hackable::MakeView() const
 {
-	// マスの描画
-	int nodeSize = kBoardSizePixel.y / m_board.size();
-	nodeSize = (std::min)(nodeSize, static_cast<int>(kBoardSizePixel.x / m_board[0].size()));
-	for (int y = 0; y < m_board.size(); y++)
-	{
-		for (int x = 0; x < m_board[y].size(); x++)
-		{
-			int x1, y1, x2, y2;
-			x1 = kLeftTopPos.x + x * nodeSize;
-			y1 = kLeftTopPos.y + y * nodeSize;
-			x2 = x1 + nodeSize;
-			y2 = y1 + nodeSize;
+	BoardView view;
+	view.board = &m_board;
+	view.path = &m_pos;
+	view.start = m_boardData.startPos;
+	view.goal = m_boardData.goalPos;
+	view.hitRedPos = m_hitRedPos;
+	view.timeRate = m_hackFrame / kMaxHackingFrame;
+	return view;
+}
 
-			unsigned int color = 0x888888;
-			if (m_board[y][x].type == NodeType::Open)
-			{
-				color = 0x0000ff;
-			}
-			else if (m_board[y][x].type == NodeType::Red)
-			{
-				color = 0xff0000;
-			}
-			else if (m_board[y][x].type == NodeType::Special)
-			{
-				color = 0xffff00;
-			}
-			// 通った位置は白くする
-			for (auto& pos : m_pos)
-			{
-				if (y == pos.y && x == pos.x)
-				{
-					// 通った位置は基本白
-					color = 0xffffff;
-					// 青マスを通れば水色
-					if (m_board[y][x].type == NodeType::Open)
-					{
-						color = 0x00ffff;
-					}			// 特殊マスを通れば黄色
-					else if (m_board[y][x].type == NodeType::Special)
-					{
-						color = 0xffff88;
-					}
-				}
-			}
-			if (y == m_boardData.goalPos.y && x == m_boardData.goalPos.x)
-			{
-				color = 0x00ff00;
-			}
-			DrawBox(x1, y1, x2 - 5, y2 - 5, color, true);
-			if (m_board[y][x].type == NodeType::Special)
-			{
-				DrawString(x1 + 1, y1 + 1, SpecialNodes::kInfos.at(m_board[y][x].special).name.c_str(), 0x000000);
-			}
-		}
-	}
-	// 選択中の枠の描画
-	//m_pos.back();
-	int x1, y1, x2, y2;
-	x1 = kLeftTopPos.x + m_pos.back().x * nodeSize - 10;
-	y1 = kLeftTopPos.y + m_pos.back().y * nodeSize - 10;
-	x2 = x1 + nodeSize + 10;
-	y2 = y1 + nodeSize + 10;
-	const auto handle = ResourceManager::GetInstance().GetGraph(L"BoardSelectUI")->GetHandle();
-	DrawExtendGraph(x1, y1, x2, y2, handle, true);
-
-	// ハッキング残り時間の描画
-	// ゲージの高さは盤面の高さに合わせる
-	const int boardHeight = nodeSize * m_boardData.size.y;
-	float rate = m_hackFrame / kMaxHackingFrame;
-	x1 = kLeftTopPos.x - 50;
-	y1 = kLeftTopPos.y + boardHeight - 2 - boardHeight * rate;
-	x2 = kLeftTopPos.x - 2;
-	y2 = kLeftTopPos.y + boardHeight - 2;
-	DrawBox(x1, y1, x2, y2, 0x0088ff, true);
+Hackable::BoardEvent Hackable::PopEvent()
+{
+	BoardEvent event = m_event;
+	m_event = BoardEvent::None;
+	return event;
 }
 
 bool Hackable::LoadData(const std::wstring& filePath)

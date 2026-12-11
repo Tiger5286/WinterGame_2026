@@ -5,6 +5,7 @@
 #include "GameObjects/Character/Player/Player.h"
 #include "Components/Transform.h"
 #include "System/EffectManager.h"
+#include "Game/UI/HackBoardRenderer.h"
 
 namespace
 {
@@ -26,16 +27,22 @@ HackingManager::~HackingManager()
 void HackingManager::Init(const std::shared_ptr<Player>& pPlayer)
 {
 	m_pPlayer = pPlayer;
+
+	m_pBoardRenderer = std::make_unique<HackBoardRenderer>();
+	m_pBoardRenderer->Init();
 }
 
 void HackingManager::Update()
 {
 	auto obj = m_pHackingObject.lock();
-	if (!obj) return;
-	auto hackable = m_pHackingObject.lock()->GetComponent<Hackable>();
-	if (!hackable || !hackable->IsEnable()) return;
+	auto hackable = obj ? obj->GetComponent<Hackable>() : nullptr;
 	auto player = m_pPlayer.lock();
-	if (!player) return;
+	if (!hackable || !hackable->IsEnable() || !player)
+	{
+		// 対象がいなくなったら、次の対象で盤面の起動演出からやり直す
+		m_pBoardRenderer->Reset();
+		return;
+	}
 
 	hackable->SetSpecialNodes(player->GetSpecialNodeTypes(), player->GetSpecialNodeVersion());
 
@@ -60,6 +67,9 @@ void HackingManager::Update()
 		// 使い切った種類をこのフレームで描画しないためバージョンを更新する
 		hackable->SetSpecialNodes(player->GetSpecialNodeTypes(), player->GetSpecialNodeVersion());
 	}
+
+	// 盤面の変化を描画側に伝える
+	m_pBoardRenderer->Update(*hackable);
 }
 
 void HackingManager::Draw()
@@ -67,5 +77,5 @@ void HackingManager::Draw()
 	if (!m_pHackingObject.lock()) return;
 	auto hackable = m_pHackingObject.lock()->GetComponent<Hackable>();
 	if (!hackable || !hackable->IsEnable()) return;
-	hackable->Draw();
+	m_pBoardRenderer->Draw(hackable->MakeView());
 }

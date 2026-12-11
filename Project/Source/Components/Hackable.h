@@ -39,6 +39,27 @@ public:
         Vector3 hackLocalPos;
     };
 
+    // 盤面で起きた出来事(描画の演出用)
+    enum class BoardEvent
+    {
+        None,
+        Move,   // 進んだ
+        Back,   // 戻った
+        HitRed, // 赤マスを踏んでやり直し
+        Goal,   // ゴールしてハッキング成功
+    };
+
+    // 描画に必要な盤面の情報(HackBoardRendererに渡す)
+    struct BoardView
+    {
+        const std::vector<std::vector<NodeData>>* board = nullptr;
+        const std::vector<Vector2Int>* path = nullptr;  // 通った経路(最後が今いるマス)
+        Vector2Int start;
+        Vector2Int goal;
+        Vector2Int hitRedPos;   // 最後に踏んだ赤マスの位置
+        float timeRate = 0.0f;  // ハッキング残り時間の割合(0～1)
+    };
+
 
 public:
     Hackable();
@@ -49,7 +70,11 @@ public:
     void Update(float timeScale);
     // ハッキング中のみ更新されるUpdate。ハッキング成功時はHackedDataが返り、そうでないときはstd::nulloptが返る。
     std::optional<HackedData> UpdateHacking();
-    void Draw();
+
+    // 描画用の盤面情報を作る
+    BoardView MakeView() const;
+    // 最後に起きた出来事を取り出す(取り出したらNoneに戻る)
+    BoardEvent PopEvent();
 
     void SetInfo(const Info& info) { m_info = info; }
 
@@ -94,5 +119,9 @@ private:
     std::vector<SpecialNodes::Type> m_specialNodes;
     // 最後に受け取った特殊ノードの種類のバージョン
     int m_version = -1; // 最初に必ず初期化するため-1にしておく
+    // 最後に起きた出来事
+    BoardEvent m_event = BoardEvent::None;
+    // 最後に踏んだ赤マスの位置(描画の演出用)
+    Vector2Int m_hitRedPos;
 };
 

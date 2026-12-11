@@ -3,6 +3,7 @@
 
 class Player;
 class GameObject;
+class HackBoardRenderer;
 
 class HackingManager
 {
@@ -20,4 +21,6 @@ public:
 private:
 	std::weak_ptr<Player> m_pPlayer;
 	std::weak_ptr<GameObject> m_pHackingObject;
+	// ハッキング盤面の描画(シェーダーのロードを1回で済ませるため、ここで1つだけ持つ)
+	std::unique_ptr<HackBoardRenderer> m_pBoardRenderer;
 };
