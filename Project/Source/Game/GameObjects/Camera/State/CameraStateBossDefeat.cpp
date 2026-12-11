@@ -33,6 +33,8 @@ CameraStateBossDefeat::~CameraStateBossDefeat()
 void CameraStateBossDefeat::Enter()
 {
 	Time::GetInstance().SetTimeScale(0.0f);
+	// エイム中のFOVが引き継がれないように通常の視野角に戻す
+	SetFov(Camera::kDefaultFov);
 }
 
 void CameraStateBossDefeat::Update()

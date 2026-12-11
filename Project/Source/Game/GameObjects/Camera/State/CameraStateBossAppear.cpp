@@ -19,6 +19,8 @@ CameraStateBossAppear::~CameraStateBossAppear()
 
 void CameraStateBossAppear::Enter()
 {
+	// エイム中のFOVが引き継がれないように通常の視野角に戻す
+	SetFov(Camera::kDefaultFov);
 }
 
 void CameraStateBossAppear::Update()
