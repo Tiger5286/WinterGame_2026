@@ -58,6 +58,8 @@ private:
 	void DrawQuad(float x, float y, float w, float h, float uMax, float vMax) const;
 	// 盤面の大きさから1マスのサイズ(px)を求める
 	int CalcCellPx(int cols, int rows) const;
+	// 今いるマスの上下左右に、そちらへ動くボタン(ABXY)のアイコンを描く
+	void DrawButtonGuide(const Hackable::BoardView& view, int cellPx, float now) const;
 
 private:
 	int m_boardPS = -1;
@@ -65,6 +67,7 @@ private:
 	int m_boardCB = -1;
 	int m_postCB = -1;
 	int m_screen = -1;
+	int m_guideFont = -1;	// ボタンアイコンの文字用
 	float m_uvMax[2] = { 1.0f, 1.0f };
 
 	long long m_startCount = 0;

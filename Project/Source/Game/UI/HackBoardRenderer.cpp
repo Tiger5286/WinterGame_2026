@@ -2,6 +2,7 @@
 #include "DxLib.h"
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include "Resource/ResourceManager.h"
 #include "Resource/Graph.h"
 #include "Game/SpecialNodes.h"
@@ -44,6 +45,30 @@ namespace
 	// まだ起きていない演出の時刻(十分昔にしておく)
 	constexpr float kNoTime = -100.0f;
 
+	// ボタンアイコンの情報(ボタンと動く方向の対応は Hackable::Move と合わせること)
+	struct ButtonGuide
+	{
+		const wchar_t* label;
+		int dx;
+		int dy;
+		unsigned int color;
+	};
+	constexpr ButtonGuide kButtonGuides[] = {
+		{ L"A",  0,  1, 0x5cd65c },	// 下
+		{ L"B",  1,  0, 0xff5050 },	// 右
+		{ L"X", -1,  0, 0x4a9dff },	// 左
+		{ L"Y",  0, -1, 0xffc832 },	// 上
+	};
+	// アイコンの半径(マスに対する割合)
+	constexpr float kGuideRadiusRate = 0.19f;
+	// アイコンの文字
+	constexpr const wchar_t* kGuideFontName = L"源ノ角ゴシック JP Medium";
+	constexpr int kGuideFontSize = 24;
+	// 1つ前のマスへ戻るボタンは薄く出す
+	constexpr int kGuideBackAlpha = 110;
+	// 動いた直後にアイコンが膨らむ演出の長さ(秒)
+	constexpr float kGuidePopSec = 0.2f;
+
 	// 0～1で、1から0へ減っていく演出の強さを求める
 	float Decay(float now, float startTime, float duration)
 	{
@@ -64,6 +89,7 @@ HackBoardRenderer::~HackBoardRenderer()
 	if (m_boardCB != -1) DeleteShaderConstantBuffer(m_boardCB);
 	if (m_postCB != -1) DeleteShaderConstantBuffer(m_postCB);
 	if (m_screen != -1) DeleteGraph(m_screen);
+	if (m_guideFont != -1) DeleteFontToHandle(m_guideFont);
 }
 
 void HackBoardRenderer::Init()
@@ -88,6 +114,8 @@ void HackBoardRenderer::Init()
 	GetGraphTextureSize(m_screen, &texW, &texH);
 	m_uvMax[0] = static_cast<float>(kScreenW) / texW;
 	m_uvMax[1] = static_cast<float>(kScreenH) / texH;
+
+	m_guideFont = CreateFontToHandle(kGuideFontName, kGuideFontSize, 7, DX_FONTTYPE_ANTIALIASING_8X8);
 
 	m_startCount = GetNowHiPerformanceCount();
 	m_visitTime.assign(kMaxCells, -1.0f);
@@ -275,9 +303,54 @@ void HackBoardRenderer::Draw(const Hackable::BoardView& view)
 					pGraph->GetHandle(), true);
 			}
 		}
+
+		// ---------- 動かせる方向のボタンアイコン ----------
+		DrawButtonGuide(view, cellPx, now);
 	}
 
 	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+}
+
+void HackBoardRenderer::DrawButtonGuide(const Hackable::BoardView& view, int cellPx, float now) const
+{
+	const auto& board = *view.board;
+	const auto& path = *view.path;
+	const Vector2Int& nowPos = path.back();
+	const int rows = static_cast<int>(board.size());
+	const int cols = static_cast<int>(board[0].size());
+
+	// 今いるマスの中心(画面座標)
+	const float centerX = kBoardLeft + (nowPos.x + 0.5f) * cellPx;
+	const float centerY = kBoardTop + (nowPos.y + 0.5f) * cellPx;
+	// 動いた直後は小さい状態から膨らむ
+	const float pop = 1.0f - 0.4f * Decay(now, m_moveTime, kGuidePopSec);
+	const float radius = cellPx * kGuideRadiusRate * pop;
+	// ゆっくり外側へ揺れて「こっちへ動ける」ことを伝える
+	const float offset = cellPx * 0.5f + 2.0f + 2.0f * std::sin(now * 4.0f);
+	const int fontSize = GetFontSizeToHandle(m_guideFont);
+
+	for (const auto& guide : kButtonGuides)
+	{
+		const Vector2Int next(nowPos.x + guide.dx, nowPos.y + guide.dy);
+		// 盤面の外には動けない
+		if (next.x < 0 || next.y < 0 || next.x >= cols || next.y >= rows) continue;
+		// 1つ前のマスなら戻るボタンなので薄く出す。それ以外の通ったマスへは動けない
+		const bool isBack = path.size() > 1 && next == path[path.size() - 2];
+		const bool isPassed = std::find(path.begin(), path.end(), next) != path.end();
+		if (isPassed && !isBack) continue;
+
+		// アイコンはマスの辺の真ん中(隣のマスとの境目)に置く
+		const float x = centerX + guide.dx * offset;
+		const float y = centerY + guide.dy * offset;
+
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, isBack ? kGuideBackAlpha : 255);
+		DrawCircleAA(x, y, radius + 3.0f, 32, 0x000000, true);	// 盤面の上でも見えるように外側を暗くする
+		DrawCircleAA(x, y, radius, 32, 0x0a1420, true);
+		DrawCircleAA(x, y, radius, 32, guide.color, false, 2.5f);
+
+		const int width = GetDrawStringWidthToHandle(guide.label, 1, m_guideFont);
+		DrawStringFToHandle(x - width * 0.5f, y - fontSize * 0.5f - 1.0f, guide.label, guide.color, m_guideFont);
+	}
 }
 
 float HackBoardRenderer::GetTime() const
