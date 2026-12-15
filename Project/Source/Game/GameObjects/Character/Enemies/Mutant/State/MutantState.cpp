@@ -2,6 +2,8 @@
 #include "../Mutant.h"
 #include "Game/GameObjects/Character/Player/Player.h"
 #include "Components/Transform.h"
+#include "Resource/Model.h"
+#include <cassert>
 
 MutantState::MutantState(Mutant& mutant) :
 	State(mutant)
@@ -55,4 +57,12 @@ Vector3 MutantState::GetToPlayerXZ() const
 	Vector3 thisPosXZ = m_owner.GetComponent<Transform>()->pos;
 	thisPosXZ.y = 0.0f;
 	return playerPosXZ - thisPosXZ;
+}
+
+Vector3 MutantState::GetFramePos(const wchar_t* frameName) const
+{
+	const int modelHandle = m_owner.m_pModel->GetHandle();
+	const int frameIndex = MV1SearchFrame(modelHandle, frameName);
+	assert(frameIndex >= 0 && "MutantState::GetFramePos() : フレームが見つかりませんでした");
+	return Vector3::FromDxLib(MV1GetFramePosition(modelHandle, frameIndex));
 }

@@ -6,6 +6,7 @@
 #include "Components/Animator/Animator.h"
 #include "System/FadeManager.h"
 #include "System/EventManager.h"
+#include "System/EffectManager.h"
 #include "Utility/MyLib.h"
 
 namespace
@@ -15,6 +16,9 @@ namespace
 
 	// アニメーションを始めるまでの時間
 	constexpr int kAppearTime = 120;
+
+	// 咆哮エフェクトを出すまでの時間(アニメーションの口を開くタイミングに合わせて調整する)
+	constexpr int kRoarEffectTime = kAppearTime + 60;
 }
 
 MutantStateAppear::MutantStateAppear(Mutant& mutant) :
@@ -51,6 +55,12 @@ void MutantStateAppear::Update()
 	if (MyLib::CheckFrameTriggered(m_frame, m_prevFrame, kAppearTime))
 	{
 		m_owner.GetComponent<Animator>()->Play(L"Mutant|AppearRoar");
+	}
+
+	// 頭の位置から咆哮エフェクトを出す
+	if (MyLib::CheckFrameTriggered(m_frame, m_prevFrame, kRoarEffectTime))
+	{
+		EffectManager::GetInstance().PlayEffect(L"BossRoarEffect", GetFramePos(L"mixamorig:Head"));
 	}
 
 	// アニメーションが終わったら行動開始

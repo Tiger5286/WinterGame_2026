@@ -53,5 +53,8 @@ protected:
 
     // プレイヤーとの水平方向のベクトル
     Vector3 GetToPlayerXZ() const;
+
+    // モデルのフレーム(ボーン)のワールド座標
+    Vector3 GetFramePos(const wchar_t* frameName) const;
 };
 

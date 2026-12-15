@@ -10,5 +10,6 @@ graph,BoardSelectUI,data/graphs/BoardSelectUI.png,
 effect,Explosion,data/effects/explosion.efkefc,50
 effect,HackEffect,data/effects/HackEffect.efkefc,50
 effect,ShotEffect,data/effects/ShotEffect.efkefc,10
+effect,BossRoarEffect,data/effects/BossRoarEffect.efkefc,50
 graph,TriggerIcon,data/graphs/TriggerNode.png,
 graph,CriticalIcon,data/graphs/CriticalNode.png,
