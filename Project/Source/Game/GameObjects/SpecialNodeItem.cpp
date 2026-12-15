@@ -44,18 +44,14 @@ void SpecialNodeItem::Update()
 
 	float minLenSq = Segment_Point_MinLength_Square(bottom, top, GetComponent<Transform>()->pos);
 
-	// 拾う距離
+	// 近づいたら拾う
 	if (minLenSq <= std::pow(kRadius + radius, 2))
 	{
 		auto& pad = PadInput::GetInstance();
-		// Yで拾えるが、狙っている間(ハッキング中)は拾えない
-		if (pad.IsTriggerd(XINPUT_BUTTON_Y) && !pad.IsPressedTrigger(PadInput::LR::Left))
+		// 拾えたら消え、拾えなかったら消えない
+		if (TryPickup())
 		{
-			// 拾えたら消え、拾えなかったら消えない
-			if (TryPickup())
-			{
-				m_isDead = true;
-			}
+			m_isDead = true;
 		}
 #ifdef _DEBUG
 		m_isCanPickupDist = true;
