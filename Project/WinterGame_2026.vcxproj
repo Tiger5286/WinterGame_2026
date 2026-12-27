@@ -26,6 +26,10 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.cpp" />
     <ClCompile Include="Source\System\Laser.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Title\TitleStage.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Title\TitlePlayer.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Title\TitleDrone.cpp" />
+    <ClCompile Include="Source\Game\UI\TitleUI.cpp" />
     <ClCompile Include="Source\Game\GameObjects\MiniDrone.cpp" />
     <ClCompile Include="Source\System\KeyboardInput.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Drone\Drone.cpp" />
@@ -138,6 +142,10 @@
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.h" />
     <ClInclude Include="Source\System\Laser.h" />
+    <ClInclude Include="Source\Game\GameObjects\Title\TitleStage.h" />
+    <ClInclude Include="Source\Game\GameObjects\Title\TitlePlayer.h" />
+    <ClInclude Include="Source\Game\GameObjects\Title\TitleDrone.h" />
+    <ClInclude Include="Source\Game\UI\TitleUI.h" />
     <ClInclude Include="Source\Game\GameObjects\MiniDrone.h" />
     <ClInclude Include="Source\Game\SpecialNodes.h" />
     <ClInclude Include="Source\System\KeyboardInput.h" />

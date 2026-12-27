@@ -2,7 +2,8 @@
 #include "SceneBase.h"
 #include <memory>
 
-class Model;
+class GameObjectManager;
+class TitleUI;
 
 class SceneTitle :
     public SceneBase
@@ -18,8 +19,10 @@ public:
     void Draw() override;
 
 private:
-    std::unique_ptr<Model> m_pStageModel;
-    std::unique_ptr<Model> m_pPlayerModel;
-    std::unique_ptr<Model> m_pDroneModel;
-};
+    // カメラとライトを設定する
+    void InitCamera();
 
+private:
+    std::unique_ptr<GameObjectManager> m_pGameObjectManager;
+    std::unique_ptr<TitleUI> m_pTitleUI;
+};
