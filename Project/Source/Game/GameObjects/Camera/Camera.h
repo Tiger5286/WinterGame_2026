@@ -32,6 +32,9 @@ public:
 	void SetBossDefeatPos(const Vector3& pos) { m_bossDefeatPos = pos; }
 	void SetBossDefeatRotY(float rotY) { m_bossDefeatRotY = rotY; }
 
+    // 指定した位置から周りをゆっくり見回す(プレイヤーがいないシーンでも使える)
+    void StartLookAround(const Vector3& pos);
+
 private:
     float m_fov = kDefaultFov;
     Vector3 m_cameraTargetPos = Vector3::Zero();    // カメラの注視点座標
@@ -48,6 +51,10 @@ private:
     // ボス撃破演出に使う位置
 	Vector3 m_bossDefeatPos = Vector3::Zero();
     float m_bossDefeatRotY = 0.0f;
+
+    // 地形との当たり判定をするかどうか(CollisionManagerがないシーンではfalseにする)
+    bool m_isHitStage = true;
+
     friend class CameraState;
 };
 

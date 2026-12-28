@@ -17,6 +17,7 @@ public:
         Free,
         BossAppear,
         BossDefeat,
+        LookAround,
 
         Num
     };
@@ -45,4 +46,6 @@ protected:	// ステートが使っていいカメラのメンバ
     Vector3 GetBossAppearTarget() const;
 
     Vector2& GetRecoil();
+
+    void SetIsHitStage(bool isHitStage);
 };

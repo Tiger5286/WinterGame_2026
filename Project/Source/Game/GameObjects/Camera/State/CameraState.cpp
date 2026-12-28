@@ -53,3 +53,8 @@ Vector2& CameraState::GetRecoil()
 {
 	return m_owner.m_recoil;
 }
+
+void CameraState::SetIsHitStage(bool isHitStage)
+{
+	m_owner.m_isHitStage = isHitStage;
+}

@@ -7,6 +7,7 @@
 #include "State/CameraStateFree.h"
 #include "State/CameraStateBossAppear.h"
 #include "State/CameraStateBossDefeat.h"
+#include "State/CameraStateLookAround.h"
 #include "System/ServiceLocator.h"
 #include "Game/CollisionManager.h"
 #include "EffekseerForDXLib.h"
@@ -69,14 +70,17 @@ void Camera::Update()
 
 	// カメラと地形の当たり判定
 	// 敵などのカプセルには反応させず、地形(ポリゴン)とだけ判定する
-	auto result = ServiceLocator::GetInstance().GetCollisionManager().RayCast(m_cameraTargetPos, transform.pos, true);
-	if (result.isHit)
+	if (m_isHitStage)
 	{
-		Vector3 toCamera = result.hitPos - m_cameraTargetPos;
-		float dist = toCamera.Length();
-		// 壁から少し手前に置く(注視点を通り越さないように最低距離を残す)
-		float newDist = (std::max)(dist - kWallMargin, 1.0f);
-		transform.pos = m_cameraTargetPos + toCamera.Normalized() * newDist;
+		auto result = ServiceLocator::GetInstance().GetCollisionManager().RayCast(m_cameraTargetPos, transform.pos, true);
+		if (result.isHit)
+		{
+			Vector3 toCamera = result.hitPos - m_cameraTargetPos;
+			float dist = toCamera.Length();
+			// 壁から少し手前に置く(注視点を通り越さないように最低距離を残す)
+			float newDist = (std::max)(dist - kWallMargin, 1.0f);
+			transform.pos = m_cameraTargetPos + toCamera.Normalized() * newDist;
+		}
 	}
 
 	// ライトの方向をカメラの向きに合わせる
@@ -98,6 +102,11 @@ void Camera::Update()
 void Camera::Draw()
 {
 	// 処理なし
+}
+
+void Camera::StartLookAround(const Vector3& pos)
+{
+	GetComponent<StateMachine<Camera>>()->ChangeState(std::make_unique<CameraStateLookAround>(*this, pos));
 }
 
 void Camera::AddRecoil(const Vector2& recoil)
