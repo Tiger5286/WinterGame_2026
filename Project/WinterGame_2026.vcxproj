@@ -25,6 +25,7 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.cpp" />
+    <ClCompile Include="Source\System\Settings.cpp" />
     <ClCompile Include="Source\System\Laser.cpp" />
     <ClCompile Include="Source\Game\GameObjects\StageSelect\StageSelectBackground.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Camera\State\CameraStateLookAround.cpp" />
@@ -144,6 +145,7 @@
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateMove.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateDeath.h" />
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\Crasher\State\CrasherStateAttack.h" />
+    <ClInclude Include="Source\System\Settings.h" />
     <ClInclude Include="Source\System\Laser.h" />
     <ClInclude Include="Source\Game\GameObjects\StageSelect\StageSelectBackground.h" />
     <ClInclude Include="Source\Game\GameObjects\Camera\State\CameraStateLookAround.h" />

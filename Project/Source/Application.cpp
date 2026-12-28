@@ -10,6 +10,7 @@
 #include "System/FadeManager.h"
 #include "Resource/ResourceManager.h"
 #include "System/Time.h"
+#include "System/Settings.h"
 
 #include <memory>
 #include <string>
@@ -22,10 +23,13 @@ Application& Application::GetInstance()
 
 bool Application::Init()
 {
-	ChangeWindowMode(false);	// フルスクリーンで起動
+	// オプションの設定を読み込む
+	auto& settings = Settings::GetInstance();
+	settings.Load();
 #ifdef _DEBUG
-	ChangeWindowMode(true); // Debugならウィンドウモードで起動
+	settings.GetData().isFullScreen = false;	// Debugなら必ずウィンドウモードで起動
 #endif
+	ChangeWindowMode(!settings.GetData().isFullScreen);
 	SetMainWindowText(L"Hack Bot"); // ウインドウのタイトルを設定
 	SetGraphMode(Game::kScreenWidth, Game::kScreenHeight, 32); // 画面サイズと色数を設定
 

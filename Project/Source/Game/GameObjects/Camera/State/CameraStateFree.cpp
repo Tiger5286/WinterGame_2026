@@ -3,6 +3,7 @@
 #include "Game/GameObjects/Character/Player/Player.h"
 #include "Components/Transform.h"
 #include "System/PadInput.h"
+#include "System/Settings.h"
 #include "Utility/MyLib.h"
 #include <algorithm>
 #include <cmath>
@@ -115,13 +116,23 @@ void CameraStateFree::Control()
 {
 	Transform& transform = m_owner.GetTransform();
 	Vector2 stick = PadInput::GetInstance().GetStickInput(PadInput::LR::Right);
-	m_sensitivity = kSensitivity;
+
+	// オプションの設定を反映
+	auto& settings = Settings::GetInstance();
+	const auto& data = settings.GetData();
+	if (data.isInvertCameraX) stick.x *= -1.0f;
+	if (data.isInvertCameraY) stick.y *= -1.0f;
+
+	m_sensitivity = kSensitivity * settings.GetSensitivityRate();
 	if (GetPlayer()->IsAim())
 	{
-		m_sensitivity = kAimSensitivity;
+		m_sensitivity = kAimSensitivity * settings.GetAimSensitivityRate();
 	}
-	AimFriction();
-	AimMagnetism();
+	if (data.isAimAssist)
+	{
+		AimFriction();
+		AimMagnetism();
+	}
 	transform.rot.y += stick.x * m_sensitivity;
 	transform.rot.x += -stick.y * m_sensitivity;
 }

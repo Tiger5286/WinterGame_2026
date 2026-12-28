@@ -37,3 +37,6 @@
 Log.txt
 # Compiled shaders (built from Project/shaders/*.hlsl by FxCompile)
 *.pso
+
+# Option settings saved by the game
+option.csv
