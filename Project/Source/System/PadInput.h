@@ -43,6 +43,12 @@ public:
 
 	void Update();
 
+	/// <summary>
+	/// 入力の有効・無効を切り替える
+	/// 無効の間はすべての入力が「押されていない」扱いになる(実際の入力は記録し続ける)
+	/// </summary>
+	void SetEnable(bool isEnable) { m_isEnable = isEnable; }
+
 	bool IsPressed(int xInput);
 	bool IsTriggerd(int xInput, bool isMargeStickAndDPad = false);
 	bool IsReleased(int xInput);
@@ -55,11 +61,15 @@ public:
 	bool IsReleasedTrigger(LR lr);
 
 private:
-	Vector2 ConvertStickInput(const Vector2& stick);
+	// 有効・無効に関係なく、実際のスティックの入力を返す
+	Vector2 GetRawStickInput(LR lr) const;
+	Vector2 ConvertStickInput(const Vector2& stick) const;
 	bool IsPrevPressedTrigger(LR lr);
 
 private:
 	XINPUT_STATE m_nowInput = {};
 	XINPUT_STATE m_prevInput = {};
+
+	bool m_isEnable = true;	// falseの間は入力を受け付けない
 };
 

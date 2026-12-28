@@ -44,6 +44,9 @@ public:
 	void Draw();
 	void End();
 
+	// シーンの切り替え待ち(フェードアウト中など)ならtrue
+	bool IsChanging() const { return m_nextChangeScene != NextChangeScene::None; }
+
 private:
 	enum class NextChangeScene
 	{

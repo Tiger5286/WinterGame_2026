@@ -108,8 +108,6 @@ void SceneStageSelect::Draw()
 
 void SceneStageSelect::UpdateInput()
 {
-	if (m_isDecided) return;
-
 	auto& input = PadInput::GetInstance();
 
 	if (input.IsTriggerd(XINPUT_BUTTON_DPAD_RIGHT, true))
@@ -126,13 +124,11 @@ void SceneStageSelect::UpdateInput()
 
 	if (input.IsTriggerd(XINPUT_BUTTON_A))
 	{
-		m_isDecided = true;
 		// ステージ番号は1から始まる
 		m_sceneManager.ChangeScene(std::make_shared<SceneMain>(m_sceneManager, m_selectIndex + 1), true, true);
 	}
 	else if (input.IsTriggerd(XINPUT_BUTTON_B))
 	{
-		m_isDecided = true;
 		m_sceneManager.ChangeScene(std::make_shared<SceneTitle>(m_sceneManager), true);
 	}
 }

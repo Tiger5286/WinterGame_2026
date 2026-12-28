@@ -35,5 +35,4 @@ private:
 
     int m_selectIndex = 0;
     int m_cameraIndex = 0;      // カメラが今映しているステージの番号
-    bool m_isDecided = false;   // 次のシーンが決まったらtrue(フェード中の入力を無視する)
 };

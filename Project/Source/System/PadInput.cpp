@@ -24,6 +24,8 @@ void PadInput::Update()
 
 bool PadInput::IsPressed(int xInput)
 {
+	if (!m_isEnable) return false;
+
 	return m_nowInput.Buttons[xInput];
 }
 
@@ -32,20 +34,33 @@ bool PadInput::IsTriggerd(int xInput, bool isMargeStickAndDPad)
 	if (isMargeStickAndDPad)
 	{
 		// 左スティック入力を十字キー入力に変換する
-		if (GetStickInput(LR::Left).y > 0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_UP] = true;
-		if (GetStickInput(LR::Left).y < -0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_DOWN] = true;
-		if (GetStickInput(LR::Left).x > 0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_RIGHT] = true;
-		if (GetStickInput(LR::Left).x < -0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_LEFT] = true;
+		// (倒したまま有効に戻ったときに「今押した」と判定されないよう、無効中も実際の入力を記録する)
+		const Vector2 stick = GetRawStickInput(LR::Left);
+		if (stick.y > 0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_UP] = true;
+		if (stick.y < -0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_DOWN] = true;
+		if (stick.x > 0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_RIGHT] = true;
+		if (stick.x < -0.5f) m_nowInput.Buttons[XINPUT_BUTTON_DPAD_LEFT] = true;
 	}
+
+	if (!m_isEnable) return false;
 	return m_nowInput.Buttons[xInput] && !m_prevInput.Buttons[xInput];
 }
 
 bool PadInput::IsReleased(int xInput)
 {
+	if (!m_isEnable) return false;
+
 	return !m_nowInput.Buttons[xInput] && m_prevInput.Buttons[xInput];
 }
 
 Vector2 PadInput::GetStickInput(LR lr)
+{
+	if (!m_isEnable) return Vector2();
+
+	return GetRawStickInput(lr);
+}
+
+Vector2 PadInput::GetRawStickInput(LR lr) const
 {
 	Vector2 stick;
 	if (lr == LR::Left)
@@ -89,6 +104,8 @@ PadInput::Direction8 PadInput::GetStickDirection8(LR lr)
 
 bool PadInput::IsPressedTrigger(LR lr)
 {
+	if (!m_isEnable) return false;
+
 	// トリガー入力を取得
 	unsigned char trigger = 0;
 	if (lr == LR::Left)
@@ -114,10 +131,12 @@ bool PadInput::IsTriggeredTrigger(LR lr)
 
 bool PadInput::IsReleasedTrigger(LR lr)
 {
+	if (!m_isEnable) return false;
+
 	return !IsPressedTrigger(lr) && IsPrevPressedTrigger(lr);
 }
 
-Vector2 PadInput::ConvertStickInput(const Vector2& stick)
+Vector2 PadInput::ConvertStickInput(const Vector2& stick) const
 {
 	Vector2 result = stick;
 	// スティック入力のデッドゾーンを設定

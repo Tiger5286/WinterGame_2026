@@ -95,6 +95,8 @@ void Application::Run()
 		// 更新
 		auto& padInput = PadInput::GetInstance();
 		padInput.Update();	// 入力の更新
+		// フェード中とシーンの切り替え待ちの間は操作できないようにする
+		padInput.SetEnable(fadeManager.IsNotFading() && !sceneManager.IsChanging());
 		KeyboardInput::GetInstance().Update();
 		Time::GetInstance().Update();
 #ifdef _DEBUG
