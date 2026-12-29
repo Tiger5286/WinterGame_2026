@@ -3,6 +3,7 @@
 #include "Game/GameObjects/SpecialNodeItem.h"
 #include "Components/Transform.h"
 #include "System/UIManager.h"
+#include "System/EventManager.h"
 
 namespace
 {
@@ -42,6 +43,8 @@ void EnemyBase::OnDamage(int damage, const Vector3& hitPos, DamageNumberUI::Type
 	{
 		m_hp = 0;
 		Death();
+		// 倒された数を数えてもらうために知らせる
+		EventManager::GetInstance().CallEvent(L"EnemyDefeated");
 	}
 }
 

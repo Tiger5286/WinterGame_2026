@@ -26,10 +26,19 @@ namespace
 		Num
 	};
 
+	// リザルト画面の確認に使う仮の結果
+	constexpr ResultData kDebugResultData = {
+		.isClear = true,
+		.stage = 1,
+		.playFrame = 12345,
+		.defeatNum = 12,
+		.damagedNum = 4
+	};
+
 	const std::vector<std::function<void(SceneManager&)>> kSceneChangeFuncs = {
 		[](SceneManager& sm) { sm.ChangeScene(std::make_shared<SceneMain>(sm),false,true); },
 		[](SceneManager& sm) { sm.ChangeScene(std::make_shared<SceneTitle>(sm),false); },
-		[](SceneManager& sm) { sm.ChangeScene(std::make_shared<SceneResult>(sm, true),false); },
+		[](SceneManager& sm) { sm.ChangeScene(std::make_shared<SceneResult>(sm, kDebugResultData),false); },
 		[](SceneManager& sm) { sm.ChangeScene(std::make_shared<SceneStageSelect>(sm),false); },
 		[](SceneManager& sm) { sm.PushScene(std::make_shared<ScenePause>(sm),false); },
 		[](SceneManager& sm) { sm.PushScene(std::make_shared<SceneOption>(sm),false); },

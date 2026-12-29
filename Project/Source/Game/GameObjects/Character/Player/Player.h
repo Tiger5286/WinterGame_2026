@@ -97,6 +97,9 @@ public:
 
 	int GetMaxHP() const;
 
+	// 攻撃を受けた回数
+	int GetDamagedNum() const { return m_damagedNum; }
+
 	int GetAmmo() const { return m_ammo; }
 	int GetMaxAmmo() const;
 
@@ -172,6 +175,9 @@ private:
 	float m_ammoRechargeInterval = 0.0f;
 
 	float m_triggerFrame = 0.0f;
+
+	// 攻撃を受けた回数(リザルト画面で使う)
+	int m_damagedNum = 0;
 
 	// 初期位置
 	Vector3 m_defaultPos;

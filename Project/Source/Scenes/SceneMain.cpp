@@ -35,6 +35,7 @@
 namespace
 {
 	constexpr const wchar_t* kClearEventName = L"DefeatedBoss";
+	constexpr const wchar_t* kEnemyDefeatedEventName = L"EnemyDefeated";
 
 	constexpr const wchar_t* kStageFolderPath = L"data/stages/stage";
 	constexpr const wchar_t* kResourcesFilePath = L"/datas/resources.csv";
@@ -72,7 +73,12 @@ void SceneMain::Load()
 
 std::wstring SceneMain::GetLoadBackgroundPath() const
 {
-	return m_stageFolderPath + kLoadBackgroundFilePath;
+	return MakeLoadBackgroundPath(m_nowStage);
+}
+
+std::wstring SceneMain::MakeLoadBackgroundPath(int stage)
+{
+	return kStageFolderPath + std::to_wstring(stage) + kLoadBackgroundFilePath;
 }
 
 void SceneMain::Init()
@@ -84,7 +90,9 @@ void SceneMain::Init()
 	ServiceLocator::GetInstance().ProvideCollisionManager(m_pCollisionManager.get());
 
 	// クリア時の処理をEventManagerに登録
-	EventManager::GetInstance().Register(kClearEventName, [this]() { StageClear(); }, shared_from_this());
+	EventManager::GetInstance().Register(kClearEventName, [this]() { GoToResult(true); }, shared_from_this());
+	// 敵を倒した数を数える
+	EventManager::GetInstance().Register(kEnemyDefeatedEventName, [this]() { m_defeatNum++; }, shared_from_this());
 
 	// GameObjectManagerを生成
 	m_pGameObjectManager = std::make_shared<GameObjectManager>();
@@ -122,6 +130,8 @@ void SceneMain::Update()
 	// まだGameObjectManagerが生成されていないなら処理しない
 	if (!m_pGameObjectManager) return;
 
+	m_playFrame++;
+
 	UIManager::GetInstance().Update();
 	EffectManager::GetInstance().Update();
 
@@ -132,7 +142,7 @@ void SceneMain::Update()
 	// プレイヤーが死んだらゲームオーバー
 	if (m_pPlayer->IsDead())
 	{
-		m_sceneManager.ChangeScene(std::make_shared<SceneResult>(m_sceneManager, false),true);
+		GoToResult(false);
 		return;
 	}
 
@@ -147,7 +157,7 @@ void SceneMain::Update()
 	// Qキーでクリア
 	if (CheckHitKey(KEY_INPUT_Q))
 	{
-		m_sceneManager.ChangeScene(std::make_shared<SceneResult>(m_sceneManager, true),true);
+		GoToResult(true);
 		return;
 	}
 	// Wキーでボス部屋にテレポート
@@ -201,9 +211,16 @@ void SceneMain::Draw()
 #endif
 }
 
-void SceneMain::StageClear()
+void SceneMain::GoToResult(bool isClear)
 {
-	m_sceneManager.ChangeScene(std::make_shared<SceneResult>(m_sceneManager, true),true);
+	const ResultData data = {
+		.isClear = isClear,
+		.stage = m_nowStage,
+		.playFrame = m_playFrame,
+		.defeatNum = m_defeatNum,
+		.damagedNum = m_pPlayer->GetDamagedNum()
+	};
+	m_sceneManager.ChangeScene(std::make_shared<SceneResult>(m_sceneManager, data), true);
 }
 
 void SceneMain::InitGeneral()

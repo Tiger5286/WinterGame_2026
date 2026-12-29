@@ -440,6 +440,7 @@ void Player::OnHitAttack(const CollisionManager::AttackInfo& info)
 	if (stateMachine->GetState<PlayerStateHit>()) return;
 
 	m_hp -= info.damage;
+	m_damagedNum++;
 
 	if (m_hp <= 0)
 	{

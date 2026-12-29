@@ -19,13 +19,16 @@ public:
 
     void Load() override;
     std::wstring GetLoadBackgroundPath() const override;
+    // 指定したステージの、ロード画面の背景画像のパスを作る
+    static std::wstring MakeLoadBackgroundPath(int stage);
 
     void Init() override;
     void Update() override;
     void Draw() override;
 
 private:
-	void StageClear();
+	// プレイの結果を渡して、リザルト画面に切り替える
+	void GoToResult(bool isClear);
 
     void InitGeneral();
 
@@ -39,6 +42,10 @@ private:
 
     const int m_nowStage;
     const std::wstring m_stageFolderPath;
+
+    // リザルト画面に出す記録
+    int m_playFrame = 0;    // プレイ時間(ポーズ中は進まない)
+    int m_defeatNum = 0;    // 倒した敵の数
 
     std::vector<std::vector<std::wstring>> m_generalData;
 };
