@@ -18,6 +18,7 @@ public:
     virtual ~SceneMain() override;
 
     void Load() override;
+    std::wstring GetLoadBackgroundPath() const override;
 
     void Init() override;
     void Update() override;

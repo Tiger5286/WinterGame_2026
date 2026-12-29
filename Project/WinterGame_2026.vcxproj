@@ -34,6 +34,8 @@
     <ClCompile Include="Source\Game\GameObjects\Title\TitlePlayer.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Title\TitleDrone.cpp" />
     <ClCompile Include="Source\Game\UI\TitleUI.cpp" />
+    <ClCompile Include="Source\Game\GameObjects\Load\LoadDrone.cpp" />
+    <ClCompile Include="Source\Game\UI\LoadUI.cpp" />
     <ClCompile Include="Source\Game\GameObjects\MiniDrone.cpp" />
     <ClCompile Include="Source\System\KeyboardInput.cpp" />
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\Drone\Drone.cpp" />
@@ -155,6 +157,8 @@
     <ClInclude Include="Source\Game\GameObjects\Title\TitlePlayer.h" />
     <ClInclude Include="Source\Game\GameObjects\Title\TitleDrone.h" />
     <ClInclude Include="Source\Game\UI\TitleUI.h" />
+    <ClInclude Include="Source\Game\GameObjects\Load\LoadDrone.h" />
+    <ClInclude Include="Source\Game\UI\LoadUI.h" />
     <ClInclude Include="Source\Game\GameObjects\MiniDrone.h" />
     <ClInclude Include="Source\Game\SpecialNodes.h" />
     <ClInclude Include="Source\System\KeyboardInput.h" />

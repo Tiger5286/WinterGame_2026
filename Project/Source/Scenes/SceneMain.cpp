@@ -39,6 +39,7 @@ namespace
 	constexpr const wchar_t* kStageFolderPath = L"data/stages/stage";
 	constexpr const wchar_t* kResourcesFilePath = L"/datas/resources.csv";
 	constexpr const wchar_t* kGeneralFilePath = L"/datas/general.csv";
+	constexpr const wchar_t* kLoadBackgroundFilePath = L"/loadBackground.jpg";
 }
 
 SceneMain::SceneMain(SceneManager& sceneManager,int stage):
@@ -67,6 +68,11 @@ void SceneMain::Load()
 	resourceManager.LoadFromCSV(m_stageFolderPath + kResourcesFilePath);
 
 	m_generalData = MyLib::LoadCSV(m_stageFolderPath + kGeneralFilePath);
+}
+
+std::wstring SceneMain::GetLoadBackgroundPath() const
+{
+	return m_stageFolderPath + kLoadBackgroundFilePath;
 }
 
 void SceneMain::Init()
