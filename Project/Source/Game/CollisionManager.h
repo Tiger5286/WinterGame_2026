@@ -33,6 +33,7 @@ public:
 	{
 		int damage = 0;
 		bool isWeakPoint = false;
+		Vector3 hitPos;	// 弾が当たった位置
 	};
 	struct AttackInfo
 	{

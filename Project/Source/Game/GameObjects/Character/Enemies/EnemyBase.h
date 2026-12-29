@@ -2,6 +2,7 @@
 #include "../Character.h"
 #include "Components/Hackable.h"
 #include "Game/SpawnContext.h"
+#include "Game/UI/DamageNumberUI.h"
 
 class Player;
 class GameObjectManager;
@@ -17,7 +18,13 @@ public:
     virtual void Update() override = 0;
     virtual void Draw() override = 0;
 
-    void OnDamage(int damage);
+    /// <summary>
+    /// ダメージを受け、ダメージの数値を画面に出す
+    /// </summary>
+    /// <param name="damage">ダメージ量</param>
+    /// <param name="hitPos">数値を出すワールド座標</param>
+    /// <param name="type">ダメージの種類(数値の見た目が変わる)</param>
+    void OnDamage(int damage, const Vector3& hitPos, DamageNumberUI::Type type);
     virtual bool IsDying() = 0;
 protected:
     virtual void Death() = 0;

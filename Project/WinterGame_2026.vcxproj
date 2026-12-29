@@ -80,6 +80,7 @@
     <ClCompile Include="Source\Game\GameObjects\Character\Enemies\EnemyBase.cpp" />
     <ClCompile Include="Source\Game\UI\HackingTargetUI.cpp" />
     <ClCompile Include="Source\Game\UI\EnemyHPUI.cpp" />
+    <ClCompile Include="Source\Game\UI\DamageNumberUI.cpp" />
     <ClCompile Include="Source\Game\HackingManager.cpp" />
     <ClCompile Include="Source\Game\UI\HackBoardRenderer.cpp" />
     <ClCompile Include="Source\Components\Hackable.cpp" />
@@ -204,6 +205,7 @@
     <ClInclude Include="Source\Game\GameObjects\Character\Enemies\EnemyBase.h" />
     <ClInclude Include="Source\Game\UI\HackingTargetUI.h" />
     <ClInclude Include="Source\Game\UI\EnemyHPUI.h" />
+    <ClInclude Include="Source\Game\UI\DamageNumberUI.h" />
     <ClInclude Include="Source\Game\HackingManager.h" />
     <ClInclude Include="Source\Game\UI\HackBoardRenderer.h" />
     <ClInclude Include="Source\Components\Hackable.h" />

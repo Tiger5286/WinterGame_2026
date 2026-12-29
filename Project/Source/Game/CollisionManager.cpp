@@ -295,6 +295,7 @@ void CollisionManager::CheckCollShot(const Vector3& start, const Vector3& end, S
 			if (distSq < nearestDistSq)
 			{
 				shotInfo.isWeakPoint = false;
+				shotInfo.hitPos = hitPos;
 				hitObj = obj.get();
 				nearestDistSq = distSq;
 			}
@@ -320,6 +321,7 @@ void CollisionManager::CheckCollShot(const Vector3& start, const Vector3& end, S
 							hitObj = obj.get();
 							nearestDistSq = sqLen;
 							shotInfo.isWeakPoint = sphere->GetInfo().isWeakPoint;
+							shotInfo.hitPos = result.hitPos;
 						}
 					}
 				}
@@ -335,6 +337,7 @@ void CollisionManager::CheckCollShot(const Vector3& start, const Vector3& end, S
 							hitObj = obj.get();
 							nearestDistSq = sqLen;
 							shotInfo.isWeakPoint = capsule->GetInfo().isWeakPoint;
+							shotInfo.hitPos = result.hitPos;
 						}
 					}
 				}

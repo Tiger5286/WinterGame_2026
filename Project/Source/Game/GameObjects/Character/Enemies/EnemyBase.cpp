@@ -2,6 +2,7 @@
 #include "Game/GameObjectManager.h"
 #include "Game/GameObjects/SpecialNodeItem.h"
 #include "Components/Transform.h"
+#include "System/UIManager.h"
 
 namespace
 {
@@ -27,10 +28,13 @@ EnemyBase::~EnemyBase()
 {
 }
 
-void EnemyBase::OnDamage(int damage)
+void EnemyBase::OnDamage(int damage, const Vector3& hitPos, DamageNumberUI::Type type)
 {
 	// 死亡中はダメージを受けない
 	if (IsDying()) return;
+
+	// 敵が消えても数値が残るように、UIManagerに所有させる
+	UIManager::GetInstance().AddTemporaryUI(std::make_shared<DamageNumberUI>(damage, hitPos, type));
 
 	m_hp -= damage;
 
@@ -44,15 +48,20 @@ void EnemyBase::OnDamage(int damage)
 void EnemyBase::OnHacked(Hackable::HackedData data)
 {
 	int damage = data.damage;
+	auto type = DamageNumberUI::Type::Hack;
 	for (const auto& special : data.specials)
 	{
 		if (special == SpecialNodes::Type::Critical)
 		{
 			damage *= kCriticalNodeRate;
+			type = DamageNumberUI::Type::Critical;
 			break;
 		}
 	}
-	OnDamage(damage);
+
+	// ハッキング対象の位置に数値を出す
+	const Vector3 hitPos = GetComponent<Transform>()->pos + GetComponent<Hackable>()->GetHackLocalPos();
+	OnDamage(damage, hitPos, type);
 }
 
 void EnemyBase::OnWasShot(const CollisionManager::ShotInfo& info)
@@ -61,11 +70,13 @@ void EnemyBase::OnWasShot(const CollisionManager::ShotInfo& info)
 	if (IsDying()) return;
 
 	int damage = 0;
+	auto type = DamageNumberUI::Type::Normal;
 	if (GetComponent<Hackable>()->IsHacked())
 	{
 		if (info.isWeakPoint)
 		{
 			damage = info.damage * kWeakPointDamageRate;
+			type = DamageNumberUI::Type::WeakPoint;
 		}
 		else
 		{
@@ -75,9 +86,10 @@ void EnemyBase::OnWasShot(const CollisionManager::ShotInfo& info)
 	else
 	{
 		damage = info.damage * kNotHackedDamageRate;
+		type = DamageNumberUI::Type::NotHacked;
 	}
 
-	OnDamage(damage);
+	OnDamage(damage, info.hitPos, type);
 }
 
 void EnemyBase::DropSpecialNode()

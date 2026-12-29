@@ -14,6 +14,8 @@ public:
 	bool IsVisible() const { return m_isVisible; }
 	void SetIsVisible(bool isVisible) { m_isVisible = isVisible; }
 	int GetLayer() const { return m_layer; }
+	// 表示が終わったらtrue(UIManager::AddTemporaryUI()で追加したUIはtrueになると消える)
+	virtual bool IsEnd() const { return false; }
 
 protected:
 	bool m_isVisible = true;

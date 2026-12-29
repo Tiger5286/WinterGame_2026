@@ -10,6 +10,7 @@ UIManager& UIManager::GetInstance()
 void UIManager::Init()
 {
 	m_uiList.clear();
+	m_temporaryUIs.clear();
 	m_minLayer = 0;
 	m_maxLayer = 0;
 }
@@ -27,6 +28,9 @@ void UIManager::Update()
 			ui->Update();
 		}
 	}
+
+	// 表示が終わった一時的なUIを消す
+	m_temporaryUIs.remove_if([](const std::shared_ptr<UIBase>& ui) { return ui->IsEnd(); });
 }
 
 void UIManager::Draw()
@@ -59,4 +63,10 @@ void UIManager::AddUI(const std::shared_ptr<UIBase>& ui)
 	// UIをリストに追加する
 	m_uiList.push_back(ui);
 	ui->Init();
+}
+
+void UIManager::AddTemporaryUI(const std::shared_ptr<UIBase>& ui)
+{
+	m_temporaryUIs.push_back(ui);
+	AddUI(ui);
 }
