@@ -15,6 +15,7 @@ namespace
 	constexpr float kLerpT = 0.2f;
 
 	constexpr unsigned int kTextColor = 0xffffff;
+	constexpr unsigned int kAccentColor = 0x1ad9ff;	// バーの本体と、オンのスイッチの色
 
 	constexpr int kStringOffset = 15;
 	constexpr int kBarOffset = 20;
@@ -165,7 +166,7 @@ void Menu::Draw()
 			DrawBox(x1, y1, x2, y2, 0x888888, true);	// バーの背景
 			int barLength = abs(x2 - x1);
 			x2 = x1 + barLength * *m_items[i].info.pBarRate;
-			DrawBox(x1, y1, x2, y2, 0xff0000, true);	// バーの本体
+			DrawBox(x1, y1, x2, y2, kAccentColor, true);	// バーの本体
 			y1 = m_y + (kFontSize / 2 + (kFontSize + kMargin) * i) * m_scale;
 			DrawCircle(x2, y1, kBarHeight, 0xffffff);
 		}
@@ -177,7 +178,7 @@ void Menu::Draw()
 						   m_items[i].scale * m_scale, m_items[i].scale * m_scale, actionName.c_str(), kTextColor, fontHandle);
 			// スイッチの描画
 			unsigned int color = 0x888888;
-			if (*m_items[i].info.pSwitch) color = 0xff0000;
+			if (*m_items[i].info.pSwitch) color = kAccentColor;
 			int x, y;
 			x = m_x + (m_width / 2 - 30) * m_scale;
 			y = m_y + (kFontSize / 2 + (kFontSize + kMargin) * i) * m_scale;
