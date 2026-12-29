@@ -3,6 +3,7 @@
 #include "System/PadInput.h"
 #include "SceneManager.h"
 #include "SceneMain.h"
+#include "SceneTutorial.h"
 #include "SceneTitle.h"
 #include "Resource/ResourceManager.h"
 #include "Game/GameObjectManager.h"
@@ -11,6 +12,7 @@
 #include "Game/UI/StageSelectUI.h"
 #include "Utility/Vector3.h"
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -22,22 +24,32 @@ namespace
 		std::wstring modelKey;	// 背景モデルの登録名
 		std::wstring modelPath;	// 背景モデルのファイルパス
 		Vector3 cameraPos;		// 背景を見回すカメラの位置
+		std::function<std::shared_ptr<SceneBase>(SceneManager&)> createScene;	// 選んだときに始まるシーンを作る関数
 	};
 
 	// ステージの一覧(ステージを増やすときはここに追加する)
 	const std::vector<StageInfo> kStages = {
 		{
+			L"チュートリアル",
+			L"StageSelectModelTutorial",
+			L"data/stages/tutorial/models/TutorialStage.mv1",
+			{ 0.0f, 450.0f, 2400.0f },
+			[](SceneManager& sm) { return std::make_shared<SceneTutorial>(sm); }
+		},
+		{
 			L"ステージ1",
 			L"StageSelectModel1",
 			L"data/stages/stage1/models/Stage1VisualDetail.mv1",
-			{ 0.0f, 400.0f, 900.0f }
+			{ 0.0f, 400.0f, 900.0f },
+			[](SceneManager& sm) { return std::make_shared<SceneMain>(sm, 1); }
 		},
 		{
 			// 見た目用のモデルがまだないので、仮で当たり判定用のモデルを使う
 			L"ステージ2",
 			L"StageSelectModel2",
 			L"data/stages/stage2/models/Stage2StaticCol.mv1",
-			{ 3600.0f, 700.0f, -5200.0f }
+			{ 3600.0f, 700.0f, -5200.0f },
+			[](SceneManager& sm) { return std::make_shared<SceneMain>(sm, 2); }
 		}
 	};
 }
@@ -124,8 +136,7 @@ void SceneStageSelect::UpdateInput()
 
 	if (input.IsTriggerd(XINPUT_BUTTON_A))
 	{
-		// ステージ番号は1から始まる
-		m_sceneManager.ChangeScene(std::make_shared<SceneMain>(m_sceneManager, m_selectIndex + 1), true, true);
+		m_sceneManager.ChangeScene(kStages[m_selectIndex].createScene(m_sceneManager), true, true);
 	}
 	else if (input.IsTriggerd(XINPUT_BUTTON_B))
 	{

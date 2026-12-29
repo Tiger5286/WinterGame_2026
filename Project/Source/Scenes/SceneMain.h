@@ -26,6 +26,15 @@ public:
     void Update() override;
     void Draw() override;
 
+protected:
+    // ステージのフォルダを直接指定する(番号のないチュートリアルで使う)
+    SceneMain(SceneManager& sceneManager, const std::wstring& stageFolderPath);
+
+    // クリアしたときに呼ばれる
+    virtual void OnClear();
+    // プレイヤーが死んだときに呼ばれる(シーンが切り替わるまで毎フレーム呼ばれる)
+    virtual void OnPlayerDead();
+
 private:
 	// プレイの結果を渡して、リザルト画面に切り替える
 	void GoToResult(bool isClear);
@@ -40,7 +49,7 @@ private:
     std::shared_ptr<Player> m_pPlayer = nullptr;
     std::shared_ptr<Camera> m_pCamera = nullptr;
 
-    const int m_nowStage;
+    const int m_nowStage;   // ステージの番号(チュートリアルは0)
     const std::wstring m_stageFolderPath;
 
     // リザルト画面に出す記録

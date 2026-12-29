@@ -1,0 +1,5 @@
+﻿#resourceType,key,filePath
+model,StaticStageModel,data/stages/tutorial/models/TutorialStage.mv1
+#見た目用のモデルはまだないので、当たり判定用と同じモデルを使う
+model,StaticVisualStageModel,data/stages/tutorial/models/TutorialStage.mv1
+model,TutorialBarrier,data/stages/tutorial/models/TutorialBarrier.mv1

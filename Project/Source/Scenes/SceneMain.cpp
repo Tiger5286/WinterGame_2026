@@ -50,6 +50,13 @@ SceneMain::SceneMain(SceneManager& sceneManager,int stage):
 {
 }
 
+SceneMain::SceneMain(SceneManager& sceneManager, const std::wstring& stageFolderPath) :
+	SceneBase(sceneManager),
+	m_nowStage(0),
+	m_stageFolderPath(stageFolderPath)
+{
+}
+
 SceneMain::~SceneMain()
 {
 	// CollisionManagerが消えるのでServiceLocatorの登録を解除
@@ -73,7 +80,7 @@ void SceneMain::Load()
 
 std::wstring SceneMain::GetLoadBackgroundPath() const
 {
-	return MakeLoadBackgroundPath(m_nowStage);
+	return m_stageFolderPath + kLoadBackgroundFilePath;
 }
 
 std::wstring SceneMain::MakeLoadBackgroundPath(int stage)
@@ -90,7 +97,7 @@ void SceneMain::Init()
 	ServiceLocator::GetInstance().ProvideCollisionManager(m_pCollisionManager.get());
 
 	// クリア時の処理をEventManagerに登録
-	EventManager::GetInstance().Register(kClearEventName, [this]() { GoToResult(true); }, shared_from_this());
+	EventManager::GetInstance().Register(kClearEventName, [this]() { OnClear(); }, shared_from_this());
 	// 敵を倒した数を数える
 	EventManager::GetInstance().Register(kEnemyDefeatedEventName, [this]() { m_defeatNum++; }, shared_from_this());
 
@@ -142,7 +149,7 @@ void SceneMain::Update()
 	// プレイヤーが死んだらゲームオーバー
 	if (m_pPlayer->IsDead())
 	{
-		GoToResult(false);
+		OnPlayerDead();
 		return;
 	}
 
@@ -157,7 +164,7 @@ void SceneMain::Update()
 	// Qキーでクリア
 	if (CheckHitKey(KEY_INPUT_Q))
 	{
-		GoToResult(true);
+		OnClear();
 		return;
 	}
 	// Wキーでボス部屋にテレポート
@@ -209,6 +216,16 @@ void SceneMain::Draw()
 	DrawString(0, 16, L"Qキーでクリアする", 0xffffff);
 	DrawFormatString(0, 16 * 2, 0xffffff, L"TimeScale : %.1f", Time::GetInstance().GetTimeScale());
 #endif
+}
+
+void SceneMain::OnClear()
+{
+	GoToResult(true);
+}
+
+void SceneMain::OnPlayerDead()
+{
+	GoToResult(false);
 }
 
 void SceneMain::GoToResult(bool isClear)
