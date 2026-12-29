@@ -2,6 +2,7 @@
 #include "Game/GameObjects/Character/Character.h"
 #include "Utility/Vector2.h"
 #include "Game/SpecialNodes.h"
+#include <array>
 #include <deque>
 
 class Model;
@@ -65,6 +66,21 @@ public:
 		L"Player|Death"
 	};
 
+	// プレイヤーができる操作(チュートリアルで、まだ教えていない操作を止めるために使う)
+	enum class Ability
+	{
+		Move,
+		Dash,
+		Jump,
+		Hover,
+		Dodge,
+		Aim,
+		Shoot,
+		Hack,
+
+		Num
+	};
+
 	// 特殊ノードの種類と所持数を意味する構造体
 	struct HaveSpecialNode
 	{
@@ -92,6 +108,11 @@ public:
 	void SetGameObjectManager(std::weak_ptr<GameObjectManager> pGameObjectManager) { m_pGameObjectManager = pGameObjectManager; }
 
     bool IsAim() const { return m_isAim; }
+	bool IsRun() const { return m_isRun; }
+
+	// 操作ごとに、できるかどうかを切り替える(最初はすべてできる)
+	void SetAbilityEnable(Ability ability, bool isEnable);
+	bool IsAbilityEnable(Ability ability) const;
 
 	void SetAmmoMax();
 
@@ -191,6 +212,9 @@ private:
 	std::shared_ptr<MiniDrone> m_pDrone = nullptr;
 
 	bool m_isCanControl = true;
+
+	// 操作ごとの、できるかどうか(コンストラクタですべてtrueにする)
+	std::array<bool, static_cast<int>(Ability::Num)> m_isAbilityEnables;
 
 	// プレイヤーのステートがプレイヤーの状態を変更したいときもあるためfriend
 	// PlayerStateがPlayerのどのメンバを使っていいか判定する

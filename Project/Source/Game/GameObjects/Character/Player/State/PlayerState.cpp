@@ -45,6 +45,7 @@ bool PlayerState::IsAim() const
 Vector2 PlayerState::GetMoveInput() const
 {
 	if (!m_owner.m_isCanControl) return Vector2();
+	if (!m_owner.IsAbilityEnable(Player::Ability::Move)) return Vector2();
 	return PadInput::GetInstance().GetStickInput(PadInput::LR::Left);
 }
 
@@ -58,6 +59,16 @@ bool PlayerState::IsTriggeredButton(int xInput) const
 {
 	if (!m_owner.m_isCanControl) return false;
 	return PadInput::GetInstance().IsTriggerd(xInput);
+}
+
+bool PlayerState::IsTriggeredJump() const
+{
+	return m_owner.IsAbilityEnable(Player::Ability::Jump) && IsTriggeredButton(XINPUT_BUTTON_A);
+}
+
+bool PlayerState::IsTriggeredDash() const
+{
+	return m_owner.IsAbilityEnable(Player::Ability::Dash) && IsTriggeredButton(XINPUT_BUTTON_LEFT_THUMB);
 }
 
 void PlayerState::UpdateMove(float accel, float maxSpeed)

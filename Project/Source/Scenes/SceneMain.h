@@ -35,6 +35,8 @@ protected:
     // プレイヤーが死んだときに呼ばれる(シーンが切り替わるまで毎フレーム呼ばれる)
     virtual void OnPlayerDead();
 
+    const std::shared_ptr<Player>& GetPlayer() const { return m_pPlayer; }
+
 private:
 	// プレイの結果を渡して、リザルト画面に切り替える
 	void GoToResult(bool isClear);

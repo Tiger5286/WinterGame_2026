@@ -77,6 +77,7 @@ Player::Player() :
 	m_thruster(kMaxThruster),
 	m_ammo(kMaxAmmo)
 {
+	m_isAbilityEnables.fill(true);
 	AddComponent<Animator>();
 	AddComponent<Physics>();
 	AddComponent<StateMachine<Player>>(*this);
@@ -173,7 +174,8 @@ void Player::Update()
 	}
 
 	// ハッキング対象を示すUIを更新
-	if (target)
+	const bool canHack = IsAbilityEnable(Ability::Hack);
+	if (target && canHack)
 	{
 		HackingTargetUI::Info info;
 		info.screenPos = screenPos;
@@ -221,7 +223,7 @@ void Player::Update()
 	}
 
 	// 射撃
-	if (CanAction() && input.IsPressedTrigger(PadInput::LR::Right))
+	if (CanAction() && IsAbilityEnable(Ability::Shoot) && input.IsPressedTrigger(PadInput::LR::Right))
 	{
 		if (m_shotIntervalFrame == 0 && m_ammo > 0)
 		{
@@ -276,7 +278,7 @@ void Player::Update()
 	if (m_isAim)
 	{
 		// ハッキング対象があればハッキングマネージャーに渡す
-		m_pHackingManager.lock()->SetTarget(target);
+		m_pHackingManager.lock()->SetTarget(canHack ? target : nullptr);
 		// ハッキング対象の位置をカメラに知らせる
 		if (target)
 		{
@@ -598,7 +600,7 @@ void Player::UpdateAim()
 {
 	auto& input = PadInput::GetInstance();
 	// 行動できないときはエイムしない
-	if (!CanAction())
+	if (!CanAction() || !IsAbilityEnable(Ability::Aim))
 	{
 		m_isAim = false;
 		return;
@@ -644,6 +646,8 @@ void Player::UseThruster(float usedChargeValue)
 
 bool Player::ChangeStateDodge()
 {
+	if (!IsAbilityEnable(Ability::Dodge)) return false;
+
 	if (m_thruster > 0)
 	{
 		GetComponent<StateMachine<Player>>()->ChangeState(std::make_unique<PlayerStateDodge>(*this));
@@ -654,6 +658,8 @@ bool Player::ChangeStateDodge()
 
 bool Player::ChangeStateHover()
 {
+	if (!IsAbilityEnable(Ability::Hover)) return false;
+
 	if (m_thruster > 0)
 	{
 		GetComponent<StateMachine<Player>>()->ChangeState(std::make_unique<PlayerStateHover>(*this));
@@ -801,6 +807,16 @@ std::vector<SpecialNodes::Type> Player::GetSpecialNodeTypes() const
 		specialNodes.push_back(specialNode.type);
 	}
 	return specialNodes;
+}
+
+void Player::SetAbilityEnable(Ability ability, bool isEnable)
+{
+	m_isAbilityEnables[static_cast<int>(ability)] = isEnable;
+}
+
+bool Player::IsAbilityEnable(Ability ability) const
+{
+	return m_isAbilityEnables[static_cast<int>(ability)];
 }
 
 void Player::SetAngle(float angle)

@@ -55,7 +55,7 @@ void PlayerStateLand::Update()
 	}
 
 	// ジャンプボタンを押したらジャンプする
-	if (IsTriggeredButton(XINPUT_BUTTON_A))
+	if (IsTriggeredJump())
 	{
 		m_owner.GetComponent<StateMachine<Player>>()->ChangeState(std::make_unique<PlayerStateJump>(m_owner));
 		return;

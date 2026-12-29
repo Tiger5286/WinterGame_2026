@@ -85,7 +85,9 @@
     <ClCompile Include="Source\Game\UI\HackingTargetUI.cpp" />
     <ClCompile Include="Source\Game\UI\EnemyHPUI.cpp" />
     <ClCompile Include="Source\Game\UI\DamageNumberUI.cpp" />
+    <ClCompile Include="Source\Game\UI\TutorialUI.cpp" />
     <ClCompile Include="Source\Game\HackingManager.cpp" />
+    <ClCompile Include="Source\Game\TutorialManager.cpp" />
     <ClCompile Include="Source\Game\UI\HackBoardRenderer.cpp" />
     <ClCompile Include="Source\Components\Hackable.cpp" />
     <ClCompile Include="Source\Components\Hitbox\Hitbox.cpp" />
@@ -215,7 +217,9 @@
     <ClInclude Include="Source\Game\UI\HackingTargetUI.h" />
     <ClInclude Include="Source\Game\UI\EnemyHPUI.h" />
     <ClInclude Include="Source\Game\UI\DamageNumberUI.h" />
+    <ClInclude Include="Source\Game\UI\TutorialUI.h" />
     <ClInclude Include="Source\Game\HackingManager.h" />
+    <ClInclude Include="Source\Game\TutorialManager.h" />
     <ClInclude Include="Source\Game\UI\HackBoardRenderer.h" />
     <ClInclude Include="Source\Components\Hackable.h" />
     <ClInclude Include="Source\Components\Hitbox\Hitbox.h" />

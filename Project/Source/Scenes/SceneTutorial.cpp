@@ -1,19 +1,44 @@
 ﻿#include "SceneTutorial.h"
 #include "SceneManager.h"
 #include "SceneStageSelect.h"
+#include "Game/TutorialManager.h"
 
 namespace
 {
 	constexpr const wchar_t* kFolderPath = L"data/stages/tutorial";
+	constexpr const wchar_t* kStepFilePath = L"data/stages/tutorial/datas/tutorialStep.csv";
 }
 
 SceneTutorial::SceneTutorial(SceneManager& sceneManager) :
-	SceneMain(sceneManager, kFolderPath)
+	SceneMain(sceneManager, kFolderPath),
+	m_pTutorialManager(std::make_unique<TutorialManager>())
 {
 }
 
 SceneTutorial::~SceneTutorial()
 {
+}
+
+void SceneTutorial::Load()
+{
+	SceneMain::Load();
+	m_pTutorialManager->Load(kStepFilePath);
+}
+
+void SceneTutorial::Init()
+{
+	SceneMain::Init();
+	m_pTutorialManager->Init(GetPlayer());
+	m_isInitialized = true;
+}
+
+void SceneTutorial::Update()
+{
+	SceneMain::Update();
+	if (m_isInitialized)
+	{
+		m_pTutorialManager->Update();
+	}
 }
 
 void SceneTutorial::OnClear()

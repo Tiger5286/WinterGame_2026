@@ -40,7 +40,7 @@ void PlayerStateMove::Update()
 	}
 
 	// ジャンプボタンを押したらジャンプ
-	if (IsTriggeredButton(XINPUT_BUTTON_A) && !IsAim())
+	if (IsTriggeredJump() && !IsAim())
 	{
 		physics->m_accel.x = 0.0f;
 		physics->m_accel.z = 0.0f;
@@ -56,7 +56,7 @@ void PlayerStateMove::Update()
 	}
 
 	// 右スティック押し込みでダッシュ切り替え
-	if (IsTriggeredButton(XINPUT_BUTTON_LEFT_THUMB))
+	if (IsTriggeredDash())
 	{
 		SetIsRun(!IsRun());
 	}

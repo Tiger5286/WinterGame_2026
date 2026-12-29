@@ -1,0 +1,184 @@
+﻿#include "TutorialUI.h"
+#include "DxLib.h"
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <unordered_map>
+#include "Game.h"
+#include "Resource/ResourceManager.h"
+#include "Resource/Font.h"
+
+namespace
+{
+	constexpr int kLayer = 3;
+
+	constexpr const wchar_t* kTextFontKey = L"MainFont30";
+	constexpr const wchar_t* kSubTextFontKey = L"TutorialSubFont";
+
+	constexpr unsigned int kTextColor = 0xffffff;
+	constexpr unsigned int kSubTextColor = 0xb8c4d0;
+	constexpr unsigned int kAccentColor = 0x1ad9ff;
+	constexpr unsigned int kClearColor = 0x5cff8a;
+	constexpr unsigned int kPanelColor = 0x040913;
+
+	// 枠(ハッキングの盤面と重ならないように、画面の上に置く)
+	constexpr int kPanelWidth = 680;
+	constexpr int kPanelHeight = 96;
+	constexpr int kPanelLeft = (Game::kScreenWidth - kPanelWidth) / 2;
+	constexpr int kPanelTop = 75;
+	constexpr int kPanelRight = kPanelLeft + kPanelWidth;
+	constexpr int kPanelBottom = kPanelTop + kPanelHeight;
+	constexpr int kPanelAlpha = 200;
+	constexpr int kPanelThickness = 2;
+	constexpr int kGaugeHeight = 6;		// 達成度のゲージ(枠の一番下)
+
+	// 枠の中の配置
+	constexpr int kButtonCenterX = kPanelLeft + 60;
+	constexpr int kTextLeft = kPanelLeft + 120;
+	constexpr int kClearRight = kPanelRight - 24;
+	constexpr int kCenterY = kPanelTop + (kPanelHeight - kGaugeHeight) / 2;
+	constexpr int kTextOffsetY = 17;	// 2行のときに、中心から上下にずらす幅
+
+	constexpr const wchar_t* kClearText = L"OK!";
+
+	// 表示が切り替わったときに、上から下りてくる演出
+	constexpr int kAppearFrame = 12;
+	constexpr int kAppearOffsetY = 30;
+
+	// ボタンの絵(スティック)
+	struct ButtonInfo
+	{
+		const wchar_t* label;
+		bool isPush;	// true:押し込む動き / false:倒す動き
+	};
+	const std::unordered_map<std::wstring, ButtonInfo> kButtonInfos = {
+		{ L"LStick", { L"L", false } },
+		{ L"RStick", { L"R", false } },
+		{ L"LStickPush", { L"L", true } },
+	};
+	constexpr float kStickBaseRadius = 32.0f;
+	constexpr float kStickRadius = 21.0f;
+	constexpr float kStickTiltWidth = 9.0f;		// 倒す動きの幅
+	constexpr float kStickPushScale = 0.78f;	// 押し込んだときの大きさ
+	constexpr int kStickCycleFrame = 90;
+	constexpr int kCircleDivNum = 48;
+	constexpr unsigned int kStickBaseColor = 0x3a4654;
+	constexpr unsigned int kStickColor = 0xe8eef4;
+	constexpr unsigned int kStickLabelColor = 0x101820;
+
+	int GetFontHandle(const wchar_t* key)
+	{
+		return ResourceManager::GetInstance().GetFont(key)->GetHandle();
+	}
+
+	int GetTextWidth(const std::wstring& text, int font)
+	{
+		return GetDrawStringWidthToHandle(text.c_str(), static_cast<int>(text.size()), font);
+	}
+
+	// 縦の中心を指定して文字を描画する
+	void DrawTextCenterY(int left, int centerY, const std::wstring& text, unsigned int color, int font)
+	{
+		DrawStringToHandle(left, centerY - GetFontSizeToHandle(font) / 2, text.c_str(), color, font);
+	}
+}
+
+TutorialUI::TutorialUI() :
+	UIBase(kLayer)
+{
+}
+
+TutorialUI::~TutorialUI()
+{
+}
+
+void TutorialUI::Init()
+{
+}
+
+void TutorialUI::Update()
+{
+	m_frame++;
+}
+
+void TutorialUI::Draw()
+{
+	const float appearRate = (std::min)(static_cast<float>(m_frame) / kAppearFrame, 1.0f);
+	const int offsetY = static_cast<int>(-kAppearOffsetY * (1.0f - appearRate) * (1.0f - appearRate));
+	const bool isClear = m_rate >= 1.0f;
+	const unsigned int color = isClear ? kClearColor : kAccentColor;
+
+	// 枠
+	const int top = kPanelTop + offsetY;
+	const int bottom = kPanelBottom + offsetY;
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(kPanelAlpha * appearRate));
+	DrawBox(kPanelLeft, top, kPanelRight, bottom, kPanelColor, true);
+
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(255 * appearRate));
+	// 達成度のゲージ
+	const int gaugeRight = kPanelLeft + static_cast<int>(kPanelWidth * std::clamp(m_rate, 0.0f, 1.0f));
+	DrawBox(kPanelLeft, bottom - kGaugeHeight, gaugeRight, bottom, color, true);
+	for (int i = 0; i < kPanelThickness; i++)
+	{
+		DrawBox(kPanelLeft + i, top + i, kPanelRight - i, bottom - i, color, false);
+	}
+
+	// ボタンと説明文
+	const int centerY = kCenterY + offsetY;
+	DrawButton(kButtonCenterX, centerY);
+	const int font = GetFontHandle(kTextFontKey);
+	if (m_subText.empty())
+	{
+		DrawTextCenterY(kTextLeft, centerY, m_text, kTextColor, font);
+	}
+	else
+	{
+		DrawTextCenterY(kTextLeft, centerY - kTextOffsetY, m_text, kTextColor, font);
+		DrawTextCenterY(kTextLeft, centerY + kTextOffsetY, m_subText, kSubTextColor, GetFontHandle(kSubTextFontKey));
+	}
+	if (isClear)
+	{
+		DrawTextCenterY(kClearRight - GetTextWidth(kClearText, font), centerY, kClearText, kClearColor, font);
+	}
+
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+}
+
+void TutorialUI::SetStep(const std::wstring& button, const std::wstring& text, const std::wstring& subText)
+{
+	m_button = button;
+	m_text = text;
+	m_subText = subText;
+	m_rate = 0.0f;
+	m_frame = 0;
+}
+
+void TutorialUI::DrawButton(int centerX, int centerY) const
+{
+	auto it = kButtonInfos.find(m_button);
+	if (it == kButtonInfos.end())
+	{
+		assert(false && "TutorialUI::DrawButton() : ボタンの名前が不正です");
+		return;
+	}
+	const ButtonInfo& info = it->second;
+
+	// 実際の動かし方が伝わるように、倒す動きか押し込む動きをさせる
+	const float wave = std::sin(DX_TWO_PI_F * m_frame / kStickCycleFrame);
+	float x = static_cast<float>(centerX);
+	float radius = kStickRadius;
+	if (info.isPush)
+	{
+		radius *= std::lerp(1.0f, kStickPushScale, (std::max)(wave, 0.0f));
+	}
+	else
+	{
+		x += wave * kStickTiltWidth;
+	}
+	DrawCircleAA(static_cast<float>(centerX), static_cast<float>(centerY), kStickBaseRadius, kCircleDivNum, kStickBaseColor, true);
+	DrawCircleAA(x, static_cast<float>(centerY), radius, kCircleDivNum, kStickColor, true);
+
+	const int font = GetFontHandle(kSubTextFontKey);
+	const int labelLeft = static_cast<int>(x) - GetTextWidth(info.label, font) / 2;
+	DrawTextCenterY(labelLeft, centerY, info.label, kStickLabelColor, font);
+}

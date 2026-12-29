@@ -67,6 +67,8 @@ protected:	// ステートが使っていいプレイヤーのメンバ
 	Vector2 GetMoveInput() const;
 	bool IsPressedButton(int xInput) const;
 	bool IsTriggeredButton(int xInput) const;
+	bool IsTriggeredJump() const;
+	bool IsTriggeredDash() const;
 
 	// State共通で使う処理
 	void UpdateMove(float accel, float maxSpeed);

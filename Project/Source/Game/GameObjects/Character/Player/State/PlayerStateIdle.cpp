@@ -31,7 +31,7 @@ void PlayerStateIdle::Update()
 		return;
 	}
 	// ジャンプボタンを押したらジャンプ
-	if (IsTriggeredButton(XINPUT_BUTTON_A) && !IsAim())
+	if (IsTriggeredJump() && !IsAim())
 	{
 		stateMachine->ChangeState(std::make_unique<PlayerStateJump>(m_owner));
 		return;
