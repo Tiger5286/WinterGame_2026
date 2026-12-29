@@ -33,7 +33,7 @@ namespace
 			L"チュートリアル",
 			L"StageSelectModelTutorial",
 			L"data/stages/tutorial/models/TutorialStage.mv1",
-			{ 0.0f, 450.0f, 2400.0f },
+			{ 3000.0f, 600.0f, 2400.0f },
 			[](SceneManager& sm) { return std::make_shared<SceneTutorial>(sm); }
 		},
 		{
