@@ -10,6 +10,7 @@
 #include "Components/Transform.h"
 #include "Utility/Matrix4x4.h"
 #include "Utility/MyLib.h"
+#include "System/EventManager.h"
 
 namespace
 {
@@ -35,6 +36,7 @@ void WalkerStateAttack::Enter()
 {
 	m_owner.GetComponent<Animator>()->Play(L"Walker|Attack");
 	m_owner.GetComponent<Physics>()->m_accel = Vector3::Zero();
+	EventManager::GetInstance().CallEvent(L"WalkerAttackStart");
 }
 
 void WalkerStateAttack::Update()
@@ -63,6 +65,8 @@ void WalkerStateAttack::Update()
 	if (MyLib::CheckFrameTriggered(m_frame, m_prevFrame, kEndColFrame))
 	{
 		m_pAtk = nullptr;
+		// もう攻撃が当たらなくなったことを知らせる
+		EventManager::GetInstance().CallEvent(L"WalkerAttackEnd");
 	}
 	if (m_frame > kEndAnimFrame)
 	{

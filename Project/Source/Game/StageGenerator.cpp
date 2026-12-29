@@ -127,7 +127,8 @@ namespace
 				.endEventName = endEventName,
 				.csvFilePath = fullPath,
 				.pGameObjectManager = info.pGameObjectManager,
-				.pPlayer = info.pPlayer
+				.pPlayer = info.pPlayer,
+				.canDropSpecialNode = info.canDropSpecialNode
 			};
 			auto battleArea = std::make_shared<BattleArea>(battleAreaInfo);
 			info.pGameObjectManager->Add(battleArea);

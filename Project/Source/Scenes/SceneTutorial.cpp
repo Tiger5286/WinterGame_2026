@@ -10,9 +10,10 @@ namespace
 	constexpr const wchar_t* kPartFilePath = L"data/stages/tutorial/datas/tutorialPart.csv";
 }
 
-SceneTutorial::SceneTutorial(SceneManager& sceneManager) :
+SceneTutorial::SceneTutorial(SceneManager& sceneManager, int startPart) :
 	SceneMain(sceneManager, kFolderPath),
-	m_pTutorialManager(std::make_shared<TutorialManager>())
+	m_pTutorialManager(std::make_shared<TutorialManager>()),
+	m_startPart(startPart)
 {
 }
 
@@ -29,7 +30,7 @@ void SceneTutorial::Load()
 void SceneTutorial::Init()
 {
 	SceneMain::Init();
-	m_pTutorialManager->Init(GetPlayer(), GetCamera());
+	m_pTutorialManager->Init(GetPlayer(), GetCamera(), m_startPart);
 	m_isInitialized = true;
 }
 
@@ -53,5 +54,5 @@ void SceneTutorial::OnPlayerDead()
 	// 切り替え待ちの間は新しいシーンを作らない
 	if (m_sceneManager.IsChanging()) return;
 
-	m_sceneManager.ChangeScene(std::make_shared<SceneTutorial>(m_sceneManager), true);
+	m_sceneManager.ChangeScene(std::make_shared<SceneTutorial>(m_sceneManager, m_pTutorialManager->GetPart()), true);
 }

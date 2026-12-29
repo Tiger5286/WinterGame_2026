@@ -13,7 +13,7 @@ class TutorialUI;
 /// <summary>
 /// チュートリアルの進行を管理するクラス。
 /// csvに書かれた手順を上から順番に進め、手順が始まるたびに操作を解禁して説明を表示する。
-/// 手順はいくつかのパートに分かれていて、落下したらそのパートの最初の位置に戻す。
+/// 手順はいくつかのパートに分かれていて、落下や死亡をしたらそのパートの最初からやり直す。
 /// </summary>
 class TutorialManager :
 	public std::enable_shared_from_this<TutorialManager>
@@ -25,9 +25,14 @@ public:
 	// 手順とパートのcsvを読み込む
 	void Load(const std::wstring& stepFilePath, const std::wstring& partFilePath);
 
-	// 最初の手順を始める(カメラ操作以外はできない状態になる)
-	void Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera);
+	/// <summary>
+	/// 指定したパートの最初の手順を始める。それより前のパートで教えた操作だけができる状態になる。
+	/// </summary>
+	void Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera, int startPart);
 	void Update();
+
+	// 今のパートの番号
+	int GetPart() const { return m_part; }
 
 private:
 	// 手順の達成条件
@@ -37,6 +42,7 @@ private:
 		Camera,	// カメラを動かす
 		Dash,	// ダッシュする
 		Event,	// 指定したイベントが起きる
+		Dodge,	// 敵の攻撃を回避でかわす
 	};
 
 	// 1つの手順
@@ -62,6 +68,11 @@ private:
 	void LoadStep(const std::wstring& filePath);
 	void LoadPart(const std::wstring& filePath);
 
+	// 敵の攻撃を回避でかわしたかを調べるための関数
+	void OnEnemyAttackStart();
+	void UpdateDodgeCheck();
+	void OnEnemyAttackEnd();
+
 	void StartStep(int index);
 	// 今のパートの開始位置に戻す
 	void ReturnToPartStart();
@@ -80,4 +91,9 @@ private:
 	int m_part = 0;			// 今のパートの番号
 	int m_count = 0;		// 達成条件を満たしたフレーム数
 	int m_clearFrame = 0;	// 達成してから経ったフレーム数
+
+	bool m_isEnemyAttacking = false;	// 敵の攻撃が始まってから、当たらなくなるまでtrue
+	bool m_isDodged = false;			// 今の攻撃の間に回避を使ったか
+	int m_startDamagedNum = 0;			// 今の攻撃が始まったときの、攻撃を受けた回数
+	bool m_isDodgeSuccess = false;		// 攻撃を回避でかわしたことがあるか
 };

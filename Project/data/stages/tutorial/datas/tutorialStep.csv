@@ -5,3 +5,4 @@
 1,Dash,Dash,60,,LStickPush,左スティックを押し込んでダッシュ,移動しながら押し込もう
 2,Jump,Event,1,TutorialJumpEnd,A,Aボタンでジャンプ,段差を登ろう
 3,Hover,Event,1,TutorialHoverEnd,AHold,空中でAを長押ししてホバー,曲がり角の先の穴を越えよう
+4,Dodge,Dodge,1,,RB,RBボタンで回避,敵に近づいて攻撃をかわそう

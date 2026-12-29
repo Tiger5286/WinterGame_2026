@@ -20,7 +20,8 @@ namespace
 
 EnemyBase::EnemyBase(const SpawnContext::Info& info) :
 	m_pPlayer(info.pPlayer),
-	m_pGameObjectManager(info.pGameObjectManager)
+	m_pGameObjectManager(info.pGameObjectManager),
+	m_canDropSpecialNode(info.canDropSpecialNode)
 {
 	m_tag = GameObject::Tag::Enemy;
 }
@@ -97,6 +98,8 @@ void EnemyBase::OnWasShot(const CollisionManager::ShotInfo& info)
 
 void EnemyBase::DropSpecialNode()
 {
+	if (!m_canDropSpecialNode) return;
+
 	auto goManager = m_pGameObjectManager.lock();
 	if (!goManager) return;
 

@@ -109,6 +109,8 @@ public:
 
     bool IsAim() const { return m_isAim; }
 	bool IsRun() const { return m_isRun; }
+	// 回避中かどうか
+	bool IsDodging();
 
 	// 操作ごとに、できるかどうかを切り替える(最初はすべてできる)
 	void SetAbilityEnable(Ability ability, bool isEnable);

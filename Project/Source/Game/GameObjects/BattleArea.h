@@ -29,6 +29,7 @@ public:
 		std::wstring csvFilePath;       // 敵の配置情報が書かれたcsvファイルのパス
 		std::weak_ptr<GameObjectManager> pGameObjectManager;    // GameObjectManagerのポインタ。敵を生成するために必要
 		std::weak_ptr<Player> pPlayer;  // プレイヤーのポインタ。敵を生成するために必要
+		bool canDropSpecialNode = true; // 敵が特殊ノードを落とすかどうか
     };
 
 public:

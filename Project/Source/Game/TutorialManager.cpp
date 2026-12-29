@@ -71,6 +71,7 @@ void TutorialManager::LoadStep(const std::wstring& filePath)
 		{ L"Camera", Condition::Camera },
 		{ L"Dash", Condition::Dash },
 		{ L"Event", Condition::Event },
+		{ L"Dodge", Condition::Dodge },
 	};
 
 	m_steps.clear();
@@ -120,7 +121,7 @@ void TutorialManager::LoadPart(const std::wstring& filePath)
 	}
 }
 
-void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera)
+void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera, int startPart)
 {
 	m_pPlayer = pPlayer;
 	m_pCamera = pCamera;
@@ -137,7 +138,21 @@ void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer, const std::sh
 			[this, name = step.eventName]() { m_calledEvents.insert(name); }, shared_from_this());
 	}
 
-	StartStep(0);
+	EventManager::GetInstance().Register(L"WalkerAttackStart", [this]() { OnEnemyAttackStart(); }, shared_from_this());
+	EventManager::GetInstance().Register(L"WalkerAttackEnd", [this]() { OnEnemyAttackEnd(); }, shared_from_this());
+
+	// 前のパートで教えた操作は、最初からできるようにする
+	int startIndex = 0;
+	while (startIndex < static_cast<int>(m_steps.size()) && m_steps[startIndex].part < startPart)
+	{
+		const Step& step = m_steps[startIndex];
+		if (step.unlock) pPlayer->SetAbilityEnable(*step.unlock, true);
+		startIndex++;
+	}
+
+	m_part = startPart;
+	ReturnToPartStart();
+	StartStep(startIndex);
 }
 
 void TutorialManager::Update()
@@ -147,6 +162,7 @@ void TutorialManager::Update()
 	{
 		ReturnToPartStart();
 	}
+	UpdateDodgeCheck();
 
 	// 全部の手順が終わっていたら何もしない
 	if (m_stepIndex >= static_cast<int>(m_steps.size())) return;
@@ -164,6 +180,36 @@ void TutorialManager::Update()
 	if (m_clearFrame >= kClearFrame)
 	{
 		StartStep(m_stepIndex + 1);
+	}
+}
+
+void TutorialManager::OnEnemyAttackStart()
+{
+	auto pPlayer = m_pPlayer.lock();
+	if (!pPlayer) return;
+
+	m_isEnemyAttacking = true;
+	m_isDodged = false;
+	m_startDamagedNum = pPlayer->GetDamagedNum();
+}
+
+void TutorialManager::UpdateDodgeCheck()
+{
+	auto pPlayer = m_pPlayer.lock();
+	if (m_isEnemyAttacking && pPlayer && pPlayer->IsDodging())
+	{
+		m_isDodged = true;
+	}
+}
+
+void TutorialManager::OnEnemyAttackEnd()
+{
+	m_isEnemyAttacking = false;
+
+	auto pPlayer = m_pPlayer.lock();
+	if (pPlayer && m_isDodged && pPlayer->GetDamagedNum() == m_startDamagedNum)
+	{
+		m_isDodgeSuccess = true;
 	}
 }
 
@@ -227,6 +273,8 @@ bool TutorialManager::IsConditionMet(const Step& step) const
 		return pPlayer->IsRun() && squaredSpeed > PlayerState::kMaxJogSpeed * PlayerState::kMaxJogSpeed;
 	case Condition::Event:
 		return m_calledEvents.contains(step.eventName);
+	case Condition::Dodge:
+		return m_isDodgeSuccess;
 	}
 	return false;
 }

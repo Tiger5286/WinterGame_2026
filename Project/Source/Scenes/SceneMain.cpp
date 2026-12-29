@@ -126,7 +126,8 @@ void SceneMain::Init()
 	// ステージ生成に必要な情報を準備
 	SpawnContext::Info stageGenInfo = {
 		.pPlayer = m_pPlayer,
-		.pGameObjectManager = m_pGameObjectManager
+		.pGameObjectManager = m_pGameObjectManager,
+		.canDropSpecialNode = CanDropSpecialNode()
 	};
 	// ステージ生成
 	StageGenerator::Generate(stageGenInfo, m_stageFolderPath);

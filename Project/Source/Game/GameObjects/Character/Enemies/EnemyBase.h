@@ -35,4 +35,5 @@ protected:
 protected:
     std::weak_ptr<Player> m_pPlayer;
     std::weak_ptr<GameObjectManager> m_pGameObjectManager;
+    const bool m_canDropSpecialNode;    // 倒されたときに特殊ノードを落とすかどうか
 };

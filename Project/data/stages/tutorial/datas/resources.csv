@@ -4,3 +4,6 @@ model,StaticStageModel,data/stages/tutorial/models/TutorialStage.mv1
 model,StaticVisualStageModel,data/stages/tutorial/models/TutorialStage.mv1
 model,TutorialBarrier,data/stages/tutorial/models/TutorialBarrier.mv1
 font,TutorialSubFont,源ノ角ゴシック JP Medium,22
+model,Walker,data/models/enemies/Walker.mv1
+graph,NormalWalkerTex,data/models/enemies/Walker.fbm/Ch36_1001_Diffuse_Cyber.png
+graph,HackedWalkerTex,data/models/enemies/Walker.fbm/Ch36_1001_Diffuse_Cyber_Open.png

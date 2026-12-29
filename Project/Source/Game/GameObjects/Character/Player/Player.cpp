@@ -809,6 +809,11 @@ std::vector<SpecialNodes::Type> Player::GetSpecialNodeTypes() const
 	return specialNodes;
 }
 
+bool Player::IsDodging()
+{
+	return GetComponent<StateMachine<Player>>()->GetState<PlayerStateDodge>() != nullptr;
+}
+
 void Player::SetAbilityEnable(Ability ability, bool isEnable)
 {
 	m_isAbilityEnables[static_cast<int>(ability)] = isEnable;

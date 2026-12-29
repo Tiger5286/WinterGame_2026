@@ -12,7 +12,8 @@ class SceneTutorial :
     public SceneMain
 {
 public:
-    SceneTutorial(SceneManager& sceneManager);
+    /// <param name="startPart">どのパートから始めるか(死亡してやり直すときに使う)</param>
+    SceneTutorial(SceneManager& sceneManager, int startPart = 1);
     ~SceneTutorial() override;
 
     void Load() override;
@@ -22,10 +23,13 @@ public:
 private:
     // リザルト画面を出さずにステージセレクトに戻る
     void OnClear() override;
-    // リザルト画面を出さずにやり直す
+    // リザルト画面を出さずに、今のパートの最初からやり直す
     void OnPlayerDead() override;
+    // 特殊ノードは教えないので落とさない
+    bool CanDropSpecialNode() const override { return false; }
 
 private:
     std::shared_ptr<TutorialManager> m_pTutorialManager;
+    const int m_startPart;
     bool m_isInitialized = false;   // ロード中に更新されないようにするためのフラグ
 };

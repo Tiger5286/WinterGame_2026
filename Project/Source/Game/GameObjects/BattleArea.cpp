@@ -77,6 +77,7 @@ void BattleArea::StartBattle()
 	SpawnContext::Info info;
 	info.pGameObjectManager = gameObjectManager;
 	info.pPlayer = player;
+	info.canDropSpecialNode = m_info.canDropSpecialNode;
 	// 敵を配置する
 	auto enemies = EnemyPlacer::Place(info, m_info.csvFilePath);
 	// 配置した敵を監視対象に追加する

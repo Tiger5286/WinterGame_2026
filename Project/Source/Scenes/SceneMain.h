@@ -34,6 +34,8 @@ protected:
     virtual void OnClear();
     // プレイヤーが死んだときに呼ばれる(シーンが切り替わるまで毎フレーム呼ばれる)
     virtual void OnPlayerDead();
+    // 敵が特殊ノードを落とすかどうか
+    virtual bool CanDropSpecialNode() const { return true; }
 
     const std::shared_ptr<Player>& GetPlayer() const { return m_pPlayer; }
     const std::shared_ptr<Camera>& GetCamera() const { return m_pCamera; }

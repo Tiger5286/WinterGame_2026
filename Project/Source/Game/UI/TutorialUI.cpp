@@ -53,6 +53,13 @@ namespace
 		Hold,	// 長押しする
 	};
 
+	// ボタンの形
+	enum class Shape
+	{
+		Circle,		// スティックやAボタン
+		Shoulder,	// 肩のボタン(RBなど)
+	};
+
 	// ボタンの絵
 	struct ButtonInfo
 	{
@@ -60,6 +67,7 @@ namespace
 		Motion motion;
 		unsigned int color;
 		unsigned int labelColor;
+		Shape shape = Shape::Circle;
 	};
 	constexpr unsigned int kStickColor = 0xe8eef4;
 	constexpr unsigned int kStickLabelColor = 0x101820;
@@ -70,12 +78,17 @@ namespace
 		{ L"LStickPush", { L"L", Motion::Push, kStickColor, kStickLabelColor } },
 		{ L"A", { L"A", Motion::Push, kAButtonColor, kTextColor } },
 		{ L"AHold", { L"A", Motion::Hold, kAButtonColor, kTextColor } },
+		{ L"RB", { L"RB", Motion::Push, kStickColor, kStickLabelColor, Shape::Shoulder } },
 	};
 	constexpr float kHoldRate = 0.75f;			// 長押しの動きのうち、押している時間の割合
 	constexpr float kStickBaseRadius = 32.0f;
 	constexpr float kStickRadius = 21.0f;
 	constexpr float kStickTiltWidth = 9.0f;		// 倒す動きの幅
 	constexpr float kStickPushScale = 0.78f;	// 押し込んだときの大きさ
+	constexpr float kShoulderHalfWidth = 34.0f;		// 肩のボタンの、土台の大きさの半分
+	constexpr float kShoulderHalfHeight = 24.0f;
+	constexpr float kShoulderEdge = 6.0f;			// 土台とボタンの大きさの差
+	constexpr float kShoulderRound = 10.0f;			// 角の丸み
 	constexpr int kStickCycleFrame = 90;
 	constexpr int kCircleDivNum = 48;
 	constexpr unsigned int kStickBaseColor = 0x3a4654;
@@ -196,8 +209,23 @@ void TutorialUI::DrawButton(int centerX, int centerY) const
 		}
 		break;
 	}
-	DrawCircleAA(static_cast<float>(centerX), static_cast<float>(centerY), kStickBaseRadius, kCircleDivNum, kStickBaseColor, true);
-	DrawCircleAA(x, static_cast<float>(centerY), radius, kCircleDivNum, info.color, true);
+	const float y = static_cast<float>(centerY);
+	if (info.shape == Shape::Shoulder)
+	{
+		// 押し込みの割合を、ボタンの大きさにも使う
+		const float scale = radius / kStickRadius;
+		const float halfWidth = (kShoulderHalfWidth - kShoulderEdge) * scale;
+		const float halfHeight = (kShoulderHalfHeight - kShoulderEdge) * scale;
+		DrawRoundRectAA(x - kShoulderHalfWidth, y - kShoulderHalfHeight, x + kShoulderHalfWidth, y + kShoulderHalfHeight,
+			kShoulderRound, kShoulderRound, kCircleDivNum, kStickBaseColor, true);
+		DrawRoundRectAA(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight,
+			kShoulderRound, kShoulderRound, kCircleDivNum, info.color, true);
+	}
+	else
+	{
+		DrawCircleAA(static_cast<float>(centerX), y, kStickBaseRadius, kCircleDivNum, kStickBaseColor, true);
+		DrawCircleAA(x, y, radius, kCircleDivNum, info.color, true);
+	}
 
 	const int font = GetFontHandle(kSubTextFontKey);
 	const int labelLeft = static_cast<int>(x) - GetTextWidth(info.label, font) / 2;

@@ -1,1 +1,2 @@
 ﻿#StartEventName,EndEventName,enemiesDataFilePath
+TutorialBattleEnter,DefeatedBoss,tutorialBattleEnemyPlaceData.csv
