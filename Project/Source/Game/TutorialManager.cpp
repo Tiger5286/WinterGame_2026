@@ -2,8 +2,11 @@
 #include <cassert>
 #include <unordered_map>
 #include "Components/Physics.h"
+#include "Components/Transform.h"
+#include "Game/GameObjects/Camera/Camera.h"
 #include "Game/GameObjects/Character/Player/State/PlayerState.h"
 #include "Game/UI/TutorialUI.h"
+#include "System/EventManager.h"
 #include "System/PadInput.h"
 #include "System/UIManager.h"
 #include "Utility/MyLib.h"
@@ -28,6 +31,9 @@ namespace
 	// 動いているとみなす速さ
 	constexpr float kMinMoveSpeed = 1.0f;
 
+	// この高さより下に行ったら、落下したとみなす
+	constexpr float kFallPosY = -500.0f;
+
 	void SetAllAbilityEnable(Player& player, bool isEnable)
 	{
 		for (const auto& [name, ability] : kAbilityMap)
@@ -51,21 +57,29 @@ TutorialManager::~TutorialManager()
 {
 }
 
-// unlock, condition, count, button, text, subText
-void TutorialManager::Load(const std::wstring& stepFilePath)
+void TutorialManager::Load(const std::wstring& stepFilePath, const std::wstring& partFilePath)
+{
+	LoadStep(stepFilePath);
+	LoadPart(partFilePath);
+}
+
+// part, unlock, condition, count, eventName, button, text, subText
+void TutorialManager::LoadStep(const std::wstring& filePath)
 {
 	const std::unordered_map<std::wstring, Condition> conditionMap = {
 		{ L"Move", Condition::Move },
 		{ L"Camera", Condition::Camera },
 		{ L"Dash", Condition::Dash },
+		{ L"Event", Condition::Event },
 	};
 
 	m_steps.clear();
-	for (const auto& row : MyLib::LoadCSV(stepFilePath))
+	for (const auto& row : MyLib::LoadCSV(filePath))
 	{
 		Step step;
 
-		const std::wstring unlock = GetCell(row, 0);
+		step.part = std::stoi(GetCell(row, 0));
+		const std::wstring unlock = GetCell(row, 1);
 		if (!unlock.empty())
 		{
 			auto it = kAbilityMap.find(unlock);
@@ -77,41 +91,70 @@ void TutorialManager::Load(const std::wstring& stepFilePath)
 			step.unlock = it->second;
 		}
 
-		auto it = conditionMap.find(GetCell(row, 1));
+		auto it = conditionMap.find(GetCell(row, 2));
 		if (it == conditionMap.end())
 		{
 			assert(false && "TutorialManager::Load() : 達成条件の名前が不正です");
 			continue;
 		}
 		step.condition = it->second;
-		step.count = std::stoi(GetCell(row, 2));
-		step.button = GetCell(row, 3);
-		step.text = GetCell(row, 4);
-		step.subText = GetCell(row, 5);
+		step.count = std::stoi(GetCell(row, 3));
+		step.eventName = GetCell(row, 4);
+		step.button = GetCell(row, 5);
+		step.text = GetCell(row, 6);
+		step.subText = GetCell(row, 7);
 		m_steps.push_back(step);
 	}
 }
 
-void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer)
+// part, x, y, z, angle(degree)
+void TutorialManager::LoadPart(const std::wstring& filePath)
+{
+	m_parts.clear();
+	for (const auto& row : MyLib::LoadCSV(filePath))
+	{
+		Part part;
+		part.pos = MyLib::ReadVector3(row, 1);
+		part.angle = MyLib::DegreeToRadian(std::stof(row[4]));
+		m_parts[std::stoi(row[0])] = part;
+	}
+}
+
+void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera)
 {
 	m_pPlayer = pPlayer;
+	m_pCamera = pCamera;
 	SetAllAbilityEnable(*pPlayer, false);
 
 	m_pUI = std::make_shared<TutorialUI>();
 	UIManager::GetInstance().AddUI(m_pUI);
+
+	// 手順の条件になっているイベントが起きたら記録する
+	for (const Step& step : m_steps)
+	{
+		if (step.condition != Condition::Event) continue;
+		EventManager::GetInstance().Register(step.eventName,
+			[this, name = step.eventName]() { m_calledEvents.insert(name); }, shared_from_this());
+	}
 
 	StartStep(0);
 }
 
 void TutorialManager::Update()
 {
+	auto pPlayer = m_pPlayer.lock();
+	if (pPlayer && pPlayer->GetComponent<Transform>()->pos.y < kFallPosY)
+	{
+		ReturnToPartStart();
+	}
+
 	// 全部の手順が終わっていたら何もしない
 	if (m_stepIndex >= static_cast<int>(m_steps.size())) return;
 
 	const Step& step = m_steps[m_stepIndex];
 	if (m_count < step.count)
 	{
-		if (IsConditionMet(step.condition)) m_count++;
+		if (IsConditionMet(step)) m_count++;
 		m_pUI->SetRate(static_cast<float>(m_count) / step.count);
 		return;
 	}
@@ -140,6 +183,7 @@ void TutorialManager::StartStep(int index)
 	}
 
 	const Step& step = m_steps[index];
+	m_part = step.part;
 	if (pPlayer && step.unlock)
 	{
 		pPlayer->SetAbilityEnable(*step.unlock, true);
@@ -147,13 +191,32 @@ void TutorialManager::StartStep(int index)
 	m_pUI->SetStep(step.button, step.text, step.subText);
 }
 
-bool TutorialManager::IsConditionMet(Condition condition) const
+void TutorialManager::ReturnToPartStart()
+{
+	auto pPlayer = m_pPlayer.lock();
+	auto pCamera = m_pCamera.lock();
+	auto it = m_parts.find(m_part);
+	if (!pPlayer || !pCamera || it == m_parts.end())
+	{
+		assert(false && "TutorialManager::ReturnToPartStart() : 開始位置に戻せません");
+		return;
+	}
+
+	const Part& part = it->second;
+	pPlayer->Warp(part.pos, part.angle);
+	// プレイヤーを背中側から見るためにカメラの向きは180度回す
+	auto cameraTransform = pCamera->GetComponent<Transform>();
+	cameraTransform->rot.x = 0.0f;
+	cameraTransform->rot.y = DX_PI_F + part.angle;
+}
+
+bool TutorialManager::IsConditionMet(const Step& step) const
 {
 	auto pPlayer = m_pPlayer.lock();
 	if (!pPlayer) return false;
 
 	const float squaredSpeed = pPlayer->GetComponent<Physics>()->GetSquaredMoveSpeed();
-	switch (condition)
+	switch (step.condition)
 	{
 	case Condition::Move:
 		return squaredSpeed > kMinMoveSpeed * kMinMoveSpeed;
@@ -162,6 +225,8 @@ bool TutorialManager::IsConditionMet(Condition condition) const
 	case Condition::Dash:
 		// 切り替えただけでなく、実際に歩きより速く走っているか
 		return pPlayer->IsRun() && squaredSpeed > PlayerState::kMaxJogSpeed * PlayerState::kMaxJogSpeed;
+	case Condition::Event:
+		return m_calledEvents.contains(step.eventName);
 	}
 	return false;
 }

@@ -19,7 +19,7 @@ public:
     /// <summary>
     /// 表示する説明を切り替える
     /// </summary>
-    /// <param name="button">ボタンの名前(LStick, RStick, LStickPush)</param>
+    /// <param name="button">ボタンの名前(LStick, RStick, LStickPush, A, AHold)</param>
     /// <param name="text">説明文</param>
     /// <param name="subText">補足の説明文(空なら表示しない)</param>
     void SetStep(const std::wstring& button, const std::wstring& text, const std::wstring& subText);

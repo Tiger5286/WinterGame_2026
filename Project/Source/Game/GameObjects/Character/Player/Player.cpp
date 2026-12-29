@@ -825,6 +825,15 @@ void Player::SetAngle(float angle)
 	GetComponent<Transform>()->rot.y = angle;
 }
 
+void Player::Warp(const Vector3& pos, float angle)
+{
+	auto transform = GetComponent<Transform>();
+	transform->pos = pos;
+	transform->rot.y = angle;
+	m_angle = angle;
+	GetComponent<Physics>()->m_vel = Vector3::Zero();
+}
+
 void Player::SetDefaultPos(const Vector3& pos)
 {
 	m_defaultPos = pos;

@@ -1,2 +1,4 @@
 ﻿#EventName,x,y,z,x,y,z
 TutorialBattleEnter,2300,0,1600,3800,600,3200
+TutorialJumpEnd,-300,100,2050,900,600,2700
+TutorialHoverEnd,1830,20,2100,2200,600,2700

@@ -2,26 +2,31 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "Game/GameObjects/Character/Player/Player.h"
 
+class Camera;
 class TutorialUI;
 
 /// <summary>
 /// チュートリアルの進行を管理するクラス。
 /// csvに書かれた手順を上から順番に進め、手順が始まるたびに操作を解禁して説明を表示する。
+/// 手順はいくつかのパートに分かれていて、落下したらそのパートの最初の位置に戻す。
 /// </summary>
-class TutorialManager
+class TutorialManager :
+	public std::enable_shared_from_this<TutorialManager>
 {
 public:
 	TutorialManager();
 	~TutorialManager();
 
-	// 手順のcsvを読み込む
-	void Load(const std::wstring& stepFilePath);
+	// 手順とパートのcsvを読み込む
+	void Load(const std::wstring& stepFilePath, const std::wstring& partFilePath);
 
 	// 最初の手順を始める(カメラ操作以外はできない状態になる)
-	void Init(const std::shared_ptr<Player>& pPlayer);
+	void Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera);
 	void Update();
 
 private:
@@ -31,29 +36,48 @@ private:
 		Move,	// 移動する
 		Camera,	// カメラを動かす
 		Dash,	// ダッシュする
+		Event,	// 指定したイベントが起きる
 	};
 
 	// 1つの手順
 	struct Step
 	{
+		int part = 0;							// どのパートの手順か
 		std::optional<Player::Ability> unlock;	// 始まったときに解禁する操作(ない場合もある)
 		Condition condition = Condition::Move;	// 達成条件
 		int count = 0;							// 条件を満たす必要があるフレーム数
+		std::wstring eventName;					// 条件がEventのときの、イベントの名前
 		std::wstring button;					// 画面に出すボタンの名前(TutorialUIを参照)
 		std::wstring text;						// 説明文
 		std::wstring subText;					// 補足の説明文
 	};
 
+	// パートの開始位置と向き
+	struct Part
+	{
+		Vector3 pos;
+		float angle = 0.0f;
+	};
+
+	void LoadStep(const std::wstring& filePath);
+	void LoadPart(const std::wstring& filePath);
+
 	void StartStep(int index);
+	// 今のパートの開始位置に戻す
+	void ReturnToPartStart();
 	// 今のフレームで達成条件を満たしているか
-	bool IsConditionMet(Condition condition) const;
+	bool IsConditionMet(const Step& step) const;
 
 private:
 	std::weak_ptr<Player> m_pPlayer;
+	std::weak_ptr<Camera> m_pCamera;
 	std::shared_ptr<TutorialUI> m_pUI;
 
 	std::vector<Step> m_steps;
+	std::unordered_map<int, Part> m_parts;			// パートの番号と開始位置
+	std::unordered_set<std::wstring> m_calledEvents;	// もう起きたイベントの名前
 	int m_stepIndex = 0;
+	int m_part = 0;			// 今のパートの番号
 	int m_count = 0;		// 達成条件を満たしたフレーム数
 	int m_clearFrame = 0;	// 達成してから経ったフレーム数
 };

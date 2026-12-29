@@ -7,11 +7,12 @@ namespace
 {
 	constexpr const wchar_t* kFolderPath = L"data/stages/tutorial";
 	constexpr const wchar_t* kStepFilePath = L"data/stages/tutorial/datas/tutorialStep.csv";
+	constexpr const wchar_t* kPartFilePath = L"data/stages/tutorial/datas/tutorialPart.csv";
 }
 
 SceneTutorial::SceneTutorial(SceneManager& sceneManager) :
 	SceneMain(sceneManager, kFolderPath),
-	m_pTutorialManager(std::make_unique<TutorialManager>())
+	m_pTutorialManager(std::make_shared<TutorialManager>())
 {
 }
 
@@ -22,13 +23,13 @@ SceneTutorial::~SceneTutorial()
 void SceneTutorial::Load()
 {
 	SceneMain::Load();
-	m_pTutorialManager->Load(kStepFilePath);
+	m_pTutorialManager->Load(kStepFilePath, kPartFilePath);
 }
 
 void SceneTutorial::Init()
 {
 	SceneMain::Init();
-	m_pTutorialManager->Init(GetPlayer());
+	m_pTutorialManager->Init(GetPlayer(), GetCamera());
 	m_isInitialized = true;
 }
 

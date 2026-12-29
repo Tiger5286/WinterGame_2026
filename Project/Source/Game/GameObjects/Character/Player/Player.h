@@ -129,6 +129,8 @@ public:
 
 	void SetAngle(float angle);
 	void SetDefaultPos(const Vector3& pos);
+	// 指定した位置に、指定した向きで止まった状態で移動させる
+	void Warp(const Vector3& pos, float angle);
 
 	void OnActiveTrigger();
 

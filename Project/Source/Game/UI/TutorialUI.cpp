@@ -45,17 +45,33 @@ namespace
 	constexpr int kAppearFrame = 12;
 	constexpr int kAppearOffsetY = 30;
 
-	// ボタンの絵(スティック)
+	// ボタンの動かし方
+	enum class Motion
+	{
+		Tilt,	// 倒す
+		Push,	// 1回押す
+		Hold,	// 長押しする
+	};
+
+	// ボタンの絵
 	struct ButtonInfo
 	{
 		const wchar_t* label;
-		bool isPush;	// true:押し込む動き / false:倒す動き
+		Motion motion;
+		unsigned int color;
+		unsigned int labelColor;
 	};
+	constexpr unsigned int kStickColor = 0xe8eef4;
+	constexpr unsigned int kStickLabelColor = 0x101820;
+	constexpr unsigned int kAButtonColor = 0x3fae4a;
 	const std::unordered_map<std::wstring, ButtonInfo> kButtonInfos = {
-		{ L"LStick", { L"L", false } },
-		{ L"RStick", { L"R", false } },
-		{ L"LStickPush", { L"L", true } },
+		{ L"LStick", { L"L", Motion::Tilt, kStickColor, kStickLabelColor } },
+		{ L"RStick", { L"R", Motion::Tilt, kStickColor, kStickLabelColor } },
+		{ L"LStickPush", { L"L", Motion::Push, kStickColor, kStickLabelColor } },
+		{ L"A", { L"A", Motion::Push, kAButtonColor, kTextColor } },
+		{ L"AHold", { L"A", Motion::Hold, kAButtonColor, kTextColor } },
 	};
+	constexpr float kHoldRate = 0.75f;			// 長押しの動きのうち、押している時間の割合
 	constexpr float kStickBaseRadius = 32.0f;
 	constexpr float kStickRadius = 21.0f;
 	constexpr float kStickTiltWidth = 9.0f;		// 倒す動きの幅
@@ -63,8 +79,6 @@ namespace
 	constexpr int kStickCycleFrame = 90;
 	constexpr int kCircleDivNum = 48;
 	constexpr unsigned int kStickBaseColor = 0x3a4654;
-	constexpr unsigned int kStickColor = 0xe8eef4;
-	constexpr unsigned int kStickLabelColor = 0x101820;
 
 	int GetFontHandle(const wchar_t* key)
 	{
@@ -163,22 +177,29 @@ void TutorialUI::DrawButton(int centerX, int centerY) const
 	}
 	const ButtonInfo& info = it->second;
 
-	// 実際の動かし方が伝わるように、倒す動きか押し込む動きをさせる
+	// 実際の動かし方が伝わるように動かす
 	const float wave = std::sin(DX_TWO_PI_F * m_frame / kStickCycleFrame);
 	float x = static_cast<float>(centerX);
 	float radius = kStickRadius;
-	if (info.isPush)
+	switch (info.motion)
 	{
-		radius *= std::lerp(1.0f, kStickPushScale, (std::max)(wave, 0.0f));
-	}
-	else
-	{
+	case Motion::Tilt:
 		x += wave * kStickTiltWidth;
+		break;
+	case Motion::Push:
+		radius *= std::lerp(1.0f, kStickPushScale, (std::max)(wave, 0.0f));
+		break;
+	case Motion::Hold:
+		if (m_frame % kStickCycleFrame < kStickCycleFrame * kHoldRate)
+		{
+			radius *= kStickPushScale;
+		}
+		break;
 	}
 	DrawCircleAA(static_cast<float>(centerX), static_cast<float>(centerY), kStickBaseRadius, kCircleDivNum, kStickBaseColor, true);
-	DrawCircleAA(x, static_cast<float>(centerY), radius, kCircleDivNum, kStickColor, true);
+	DrawCircleAA(x, static_cast<float>(centerY), radius, kCircleDivNum, info.color, true);
 
 	const int font = GetFontHandle(kSubTextFontKey);
 	const int labelLeft = static_cast<int>(x) - GetTextWidth(info.label, font) / 2;
-	DrawTextCenterY(labelLeft, centerY, info.label, kStickLabelColor, font);
+	DrawTextCenterY(labelLeft, centerY, info.label, info.labelColor, font);
 }

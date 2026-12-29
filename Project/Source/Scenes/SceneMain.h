@@ -36,6 +36,7 @@ protected:
     virtual void OnPlayerDead();
 
     const std::shared_ptr<Player>& GetPlayer() const { return m_pPlayer; }
+    const std::shared_ptr<Camera>& GetCamera() const { return m_pCamera; }
 
 private:
 	// プレイの結果を渡して、リザルト画面に切り替える

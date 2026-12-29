@@ -26,6 +26,6 @@ private:
     void OnPlayerDead() override;
 
 private:
-    std::unique_ptr<TutorialManager> m_pTutorialManager;
+    std::shared_ptr<TutorialManager> m_pTutorialManager;
     bool m_isInitialized = false;   // ロード中に更新されないようにするためのフラグ
 };
