@@ -5,6 +5,7 @@
 #include "GameObjects/Character/Player/Player.h"
 #include "Components/Transform.h"
 #include "System/EffectManager.h"
+#include "System/EventManager.h"
 #include "Game/UI/HackBoardRenderer.h"
 
 namespace
@@ -70,6 +71,11 @@ void HackingManager::Update()
 
 	// 盤面の変化を描画側に伝える
 	m_pBoardRenderer->Update(*hackable);
+
+	if (hackedData)
+	{
+		EventManager::GetInstance().CallEvent(L"HackSuccess");
+	}
 }
 
 void HackingManager::Draw()

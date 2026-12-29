@@ -3,7 +3,6 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 #include "Game/GameObjects/Character/Player/Player.h"
 
@@ -31,6 +30,9 @@ public:
 	void Init(const std::shared_ptr<Player>& pPlayer, const std::shared_ptr<Camera>& pCamera, int startPart);
 	void Update();
 
+	// すべて終わったときに呼ぶ。説明を消して「チュートリアル完了」を表示する
+	void Complete();
+
 	// 今のパートの番号
 	int GetPart() const { return m_part; }
 
@@ -41,8 +43,10 @@ private:
 		Move,	// 移動する
 		Camera,	// カメラを動かす
 		Dash,	// ダッシュする
-		Event,	// 指定したイベントが起きる
+		Aim,	// エイムする
+		Event,	// 指定したイベントが起きる(countは起きる回数)
 		Dodge,	// 敵の攻撃を回避でかわす
+		Wait,	// 何もしなくても、時間が経つと次に進む(知らせるだけの手順)
 	};
 
 	// 1つの手順
@@ -51,7 +55,7 @@ private:
 		int part = 0;							// どのパートの手順か
 		std::optional<Player::Ability> unlock;	// 始まったときに解禁する操作(ない場合もある)
 		Condition condition = Condition::Move;	// 達成条件
-		int count = 0;							// 条件を満たす必要があるフレーム数
+		int count = 0;							// 条件を満たす必要があるフレーム数(Eventのときは回数)
 		std::wstring eventName;					// 条件がEventのときの、イベントの名前
 		std::wstring button;					// 画面に出すボタンの名前(TutorialUIを参照)
 		std::wstring text;						// 説明文
@@ -86,11 +90,12 @@ private:
 
 	std::vector<Step> m_steps;
 	std::unordered_map<int, Part> m_parts;			// パートの番号と開始位置
-	std::unordered_set<std::wstring> m_calledEvents;	// もう起きたイベントの名前
+	std::unordered_map<std::wstring, int> m_eventCounts;	// 条件になっているイベントの名前と、起きた回数
 	int m_stepIndex = 0;
 	int m_part = 0;			// 今のパートの番号
 	int m_count = 0;		// 達成条件を満たしたフレーム数
 	int m_clearFrame = 0;	// 達成してから経ったフレーム数
+	bool m_isCompleted = false;	// 完了の表示に切り替わったか
 
 	bool m_isEnemyAttacking = false;	// 敵の攻撃が始まってから、当たらなくなるまでtrue
 	bool m_isDodged = false;			// 今の攻撃の間に回避を使ったか

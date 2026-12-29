@@ -21,7 +21,7 @@ public:
     void Update() override;
 
 private:
-    // リザルト画面を出さずにステージセレクトに戻る
+    // リザルト画面を出さずに、完了の表示を始める(少し経ったらステージセレクトに戻る)
     void OnClear() override;
     // リザルト画面を出さずに、今のパートの最初からやり直す
     void OnPlayerDead() override;
@@ -31,5 +31,7 @@ private:
 private:
     std::shared_ptr<TutorialManager> m_pTutorialManager;
     const int m_startPart;
+    bool m_isCleared = false;
+    int m_clearedFrame = 0;         // クリアしてから経ったフレーム数
     bool m_isInitialized = false;   // ロード中に更新されないようにするためのフラグ
 };

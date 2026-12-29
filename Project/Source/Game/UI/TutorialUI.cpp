@@ -41,6 +41,13 @@ namespace
 
 	constexpr const wchar_t* kClearText = L"OK!";
 
+	// 完了の表示
+	constexpr const wchar_t* kCompleteText = L"チュートリアル完了";
+	constexpr const wchar_t* kCompleteFontKey = L"TitleFont";
+	constexpr int kCompleteCenterY = Game::kScreenHeight / 2;
+	constexpr int kCompleteBandHalfHeight = 85;
+	constexpr int kCompleteFadeFrame = 20;	// 完全に見えるまでのフレーム数
+
 	// 表示が切り替わったときに、上から下りてくる演出
 	constexpr int kAppearFrame = 12;
 	constexpr int kAppearOffsetY = 30;
@@ -58,6 +65,7 @@ namespace
 	{
 		Circle,		// スティックやAボタン
 		Shoulder,	// 肩のボタン(RBなど)
+		FaceButtons,	// ABXYの4つのボタン
 	};
 
 	// ボタンの絵
@@ -72,6 +80,10 @@ namespace
 	constexpr unsigned int kStickColor = 0xe8eef4;
 	constexpr unsigned int kStickLabelColor = 0x101820;
 	constexpr unsigned int kAButtonColor = 0x3fae4a;
+	constexpr unsigned int kBButtonColor = 0xd0453f;
+	constexpr unsigned int kXButtonColor = 0x3a78d0;
+	constexpr unsigned int kYButtonColor = 0xd9a520;
+	constexpr unsigned int kAlertColor = 0xff8a3c;
 	const std::unordered_map<std::wstring, ButtonInfo> kButtonInfos = {
 		{ L"LStick", { L"L", Motion::Tilt, kStickColor, kStickLabelColor } },
 		{ L"RStick", { L"R", Motion::Tilt, kStickColor, kStickLabelColor } },
@@ -79,6 +91,10 @@ namespace
 		{ L"A", { L"A", Motion::Push, kAButtonColor, kTextColor } },
 		{ L"AHold", { L"A", Motion::Hold, kAButtonColor, kTextColor } },
 		{ L"RB", { L"RB", Motion::Push, kStickColor, kStickLabelColor, Shape::Shoulder } },
+		{ L"LTHold", { L"LT", Motion::Hold, kStickColor, kStickLabelColor, Shape::Shoulder } },
+		{ L"RTHold", { L"RT", Motion::Hold, kStickColor, kStickLabelColor, Shape::Shoulder } },
+		{ L"ABXY", { L"", Motion::Push, kTextColor, kTextColor, Shape::FaceButtons } },
+		{ L"Alert", { L"!", Motion::Push, kAlertColor, kTextColor } },
 	};
 	constexpr float kHoldRate = 0.75f;			// 長押しの動きのうち、押している時間の割合
 	constexpr float kStickBaseRadius = 32.0f;
@@ -89,6 +105,8 @@ namespace
 	constexpr float kShoulderHalfHeight = 24.0f;
 	constexpr float kShoulderEdge = 6.0f;			// 土台とボタンの大きさの差
 	constexpr float kShoulderRound = 10.0f;			// 角の丸み
+	constexpr float kFaceButtonOffset = 20.0f;		// ABXYの、中心からの距離
+	constexpr float kFaceButtonRadius = 11.0f;
 	constexpr int kStickCycleFrame = 90;
 	constexpr int kCircleDivNum = 48;
 	constexpr unsigned int kStickBaseColor = 0x3a4654;
@@ -129,6 +147,31 @@ void TutorialUI::Update()
 }
 
 void TutorialUI::Draw()
+{
+	if (m_isComplete)
+	{
+		DrawComplete();
+	}
+	else
+	{
+		DrawStep();
+	}
+}
+
+void TutorialUI::DrawComplete() const
+{
+	const float rate = (std::min)(static_cast<float>(m_frame) / kCompleteFadeFrame, 1.0f);
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(kPanelAlpha * rate));
+	DrawBox(0, kCompleteCenterY - kCompleteBandHalfHeight, Game::kScreenWidth, kCompleteCenterY + kCompleteBandHalfHeight, kPanelColor, true);
+
+	SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(255 * rate));
+	const int font = GetFontHandle(kCompleteFontKey);
+	const int left = (Game::kScreenWidth - GetTextWidth(kCompleteText, font)) / 2;
+	DrawTextCenterY(left, kCompleteCenterY, kCompleteText, kAccentColor, font);
+	SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+}
+
+void TutorialUI::DrawStep() const
 {
 	const float appearRate = (std::min)(static_cast<float>(m_frame) / kAppearFrame, 1.0f);
 	const int offsetY = static_cast<int>(-kAppearOffsetY * (1.0f - appearRate) * (1.0f - appearRate));
@@ -180,6 +223,12 @@ void TutorialUI::SetStep(const std::wstring& button, const std::wstring& text, c
 	m_frame = 0;
 }
 
+void TutorialUI::SetComplete()
+{
+	m_isComplete = true;
+	m_frame = 0;
+}
+
 void TutorialUI::DrawButton(int centerX, int centerY) const
 {
 	auto it = kButtonInfos.find(m_button);
@@ -210,6 +259,15 @@ void TutorialUI::DrawButton(int centerX, int centerY) const
 		break;
 	}
 	const float y = static_cast<float>(centerY);
+	if (info.shape == Shape::FaceButtons)
+	{
+		// 押す向きが進む向きになるので、実際の配置と同じ形に並べる
+		DrawCircleAA(x, y + kFaceButtonOffset, kFaceButtonRadius, kCircleDivNum, kAButtonColor, true);
+		DrawCircleAA(x + kFaceButtonOffset, y, kFaceButtonRadius, kCircleDivNum, kBButtonColor, true);
+		DrawCircleAA(x - kFaceButtonOffset, y, kFaceButtonRadius, kCircleDivNum, kXButtonColor, true);
+		DrawCircleAA(x, y - kFaceButtonOffset, kFaceButtonRadius, kCircleDivNum, kYButtonColor, true);
+		return;
+	}
 	if (info.shape == Shape::Shoulder)
 	{
 		// 押し込みの割合を、ボタンの大きさにも使う

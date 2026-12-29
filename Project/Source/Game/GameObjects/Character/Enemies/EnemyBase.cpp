@@ -93,6 +93,7 @@ void EnemyBase::OnWasShot(const CollisionManager::ShotInfo& info)
 		type = DamageNumberUI::Type::NotHacked;
 	}
 
+	EventManager::GetInstance().CallEvent(L"EnemyShot");
 	OnDamage(damage, info.hitPos, type);
 }
 

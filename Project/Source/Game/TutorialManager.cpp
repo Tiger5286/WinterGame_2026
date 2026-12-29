@@ -70,8 +70,10 @@ void TutorialManager::LoadStep(const std::wstring& filePath)
 		{ L"Move", Condition::Move },
 		{ L"Camera", Condition::Camera },
 		{ L"Dash", Condition::Dash },
+		{ L"Aim", Condition::Aim },
 		{ L"Event", Condition::Event },
 		{ L"Dodge", Condition::Dodge },
+		{ L"Wait", Condition::Wait },
 	};
 
 	m_steps.clear();
@@ -130,12 +132,14 @@ void TutorialManager::Init(const std::shared_ptr<Player>& pPlayer, const std::sh
 	m_pUI = std::make_shared<TutorialUI>();
 	UIManager::GetInstance().AddUI(m_pUI);
 
-	// 手順の条件になっているイベントが起きたら記録する
+	// 手順の条件になっているイベントが起きた回数を数える
 	for (const Step& step : m_steps)
 	{
 		if (step.condition != Condition::Event) continue;
+		// 同じイベントを二重に数えないように、最初の1回だけ登録する
+		if (!m_eventCounts.emplace(step.eventName, 0).second) continue;
 		EventManager::GetInstance().Register(step.eventName,
-			[this, name = step.eventName]() { m_calledEvents.insert(name); }, shared_from_this());
+			[this, name = step.eventName]() { m_eventCounts[name]++; }, shared_from_this());
 	}
 
 	EventManager::GetInstance().Register(L"WalkerAttackStart", [this]() { OnEnemyAttackStart(); }, shared_from_this());
@@ -165,13 +169,29 @@ void TutorialManager::Update()
 	UpdateDodgeCheck();
 
 	// 全部の手順が終わっていたら何もしない
-	if (m_stepIndex >= static_cast<int>(m_steps.size())) return;
+	if (m_isCompleted || m_stepIndex >= static_cast<int>(m_steps.size())) return;
 
 	const Step& step = m_steps[m_stepIndex];
 	if (m_count < step.count)
 	{
-		if (IsConditionMet(step)) m_count++;
-		m_pUI->SetRate(static_cast<float>(m_count) / step.count);
+		if (step.condition == Condition::Event)
+		{
+			m_count = m_eventCounts[step.eventName];
+		}
+		else if (IsConditionMet(step))
+		{
+			m_count++;
+		}
+		// 知らせるだけの手順では、達成度を出さない
+		if (step.condition != Condition::Wait)
+		{
+			m_pUI->SetRate(static_cast<float>(m_count) / step.count);
+		}
+		return;
+	}
+	if (step.condition == Condition::Wait)
+	{
+		StartStep(m_stepIndex + 1);
 		return;
 	}
 
@@ -237,6 +257,12 @@ void TutorialManager::StartStep(int index)
 	m_pUI->SetStep(step.button, step.text, step.subText);
 }
 
+void TutorialManager::Complete()
+{
+	m_isCompleted = true;
+	m_pUI->SetComplete();
+}
+
 void TutorialManager::ReturnToPartStart()
 {
 	auto pPlayer = m_pPlayer.lock();
@@ -271,10 +297,12 @@ bool TutorialManager::IsConditionMet(const Step& step) const
 	case Condition::Dash:
 		// 切り替えただけでなく、実際に歩きより速く走っているか
 		return pPlayer->IsRun() && squaredSpeed > PlayerState::kMaxJogSpeed * PlayerState::kMaxJogSpeed;
-	case Condition::Event:
-		return m_calledEvents.contains(step.eventName);
+	case Condition::Aim:
+		return pPlayer->IsAim();
 	case Condition::Dodge:
 		return m_isDodgeSuccess;
+	case Condition::Wait:
+		return true;
 	}
 	return false;
 }

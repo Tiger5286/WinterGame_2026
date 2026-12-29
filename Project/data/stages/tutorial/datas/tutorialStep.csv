@@ -1,4 +1,4 @@
-﻿#part(どのパートか),unlock(始まったときに解禁する操作),condition(達成条件),count(達成に必要なフレーム数),eventName(条件がEventのとき),button,text,subText
+﻿#part(どのパートか),unlock(始まったときに解禁する操作),condition(達成条件),count(達成に必要なフレーム数。Eventのときは回数),eventName(条件がEventのとき),button,text,subText
 #文の中に半角カンマは使えない
 1,Move,Move,60,,LStick,左スティックで移動
 1,,Camera,60,,RStick,右スティックで視点を動かす
@@ -6,3 +6,8 @@
 2,Jump,Event,1,TutorialJumpEnd,A,Aボタンでジャンプ,段差を登ろう
 3,Hover,Event,1,TutorialHoverEnd,AHold,空中でAを長押ししてホバー,曲がり角の先の穴を越えよう
 4,Dodge,Dodge,1,,RB,RBボタンで回避,敵に近づいて攻撃をかわそう
+5,Aim,Aim,60,,LTHold,LTを押し続けてエイム,敵のほうを向いて構えよう
+5,Shoot,Event,10,EnemyShot,RTHold,エイムしながらRTで射撃,敵に撃ち込もう
+5,,Wait,150,,Alert,硬い！ ダメージがほとんど通らない,ハッキングで弱体化させよう
+5,Hack,Event,1,HackSuccess,ABXY,エイム中にABXYでマスを進む,青マスを通るほど強力！ ゴールを目指そう
+5,,Event,1,DefeatedBoss,RTHold,弱体化した！ 撃って倒そう,効果が切れたらもう一度ハッキング
